@@ -122,8 +122,8 @@
                     "none,up,3,toggleoverview"
                 ];
                 switchbind = [
-                    "fold,spawn,mmsg dispatch disable_monitor,eDP-1"
-                    "unfold,spawn,mmsg dispatch enable_monitor,eDP-1"
+                    "lid_on,spawn,mmsg dispatch disable_monitor,eDP-1"
+                    "lid_off,spawn,mmsg dispatch enable_monitor,eDP-1"
                 ];
                 monitor_rule = [
                     "name:^eDP-1$,width:2560,height:1600,refresh:60,x:0,y:10,scale:1.5"
