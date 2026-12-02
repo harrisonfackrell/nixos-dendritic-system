@@ -139,17 +139,17 @@
             #};
         #};
 
-        services.isowind = {
-            enable = true;
-            config = {
-                General = {
-                    hostname = "Isowind";
-                    port = 25564;
-                    maximumPlayers = 2;
-                };
-                Isowind.mode = "coop";
-            };
-        };
+        # services.isowind = {
+        #     enable = true;
+        #     config = {
+        #         General = {
+        #             hostname = "Isowind";
+        #             port = 25564;
+        #             maximumPlayers = 2;
+        #         };
+        #         Isowind.mode = "coop";
+        #     };
+        # };
 
         networking.firewall = {
             enable = true;
