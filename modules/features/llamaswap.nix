@@ -129,46 +129,6 @@
                 };
               };
             };
-            "Qwen4 Sparse" = {
-              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen4-sparse} -ple ${qwen4-sparse-engram} --mmproj ${qwen4-sparse-mmproj}";
-              filters = {
-                setParams = {
-                  temperature = 0.7;
-                  top_p = 0.80;
-                  top_k = 20;
-                  min_p = 0.0;
-                  presence_penalty = 1.5;
-                  repetition_penalty = 1.0;
-                  chat_template_kwargs = {
-                    enable_thinking = false;
-                  };
-                };
-                setParamsByID = {
-                  "$\{MODEL_ID\} (Thinking)" = {
-                    temperature = 1.0;
-                    top_p = 0.95;
-                    top_k = 20;
-                    min_p = 0.0;
-                    presence_penalty = 0.0;
-                    repetition_penalty = 1.0;
-                    chat_template_kwargs = {
-                      enable_thinking = true;
-                    };
-                  };
-                  "$\{MODEL_ID\} (Instruct)" = {
-                    temperature = 0.7;
-                    top_p = 0.80;
-                    top_k = 20;
-                    min_p = 0.0;
-                    presence_penalty = 1.5;
-                    repetition_penalty = 1.0;
-                    chat_template_kwargs = {
-                      enable_thinking = false;
-                    };
-                  };
-                };
-              };
-            };
             "GlisteningGem Dense" = {
               cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 4 -cram 8192 -ctv q8_0 -ctk q8_0 --fit-target 0 --port $\{PORT\} --jinja -m ${glistening-gem-dense} --mmproj ${gemma4-dense-mmproj}";
               filters = {
@@ -304,6 +264,46 @@
                       enable_thinking = true;
                       preserve_thinking = true;
                       reasoning_effort = "medium";
+                    };
+                  };
+                  "$\{MODEL_ID\} (Instruct)" = {
+                    temperature = 0.7;
+                    top_p = 0.80;
+                    top_k = 20;
+                    min_p = 0.0;
+                    presence_penalty = 1.5;
+                    repetition_penalty = 1.0;
+                    chat_template_kwargs = {
+                      enable_thinking = false;
+                    };
+                  };
+                };
+              };
+            };
+                        "Qwen4 Sparse" = {
+              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen4-sparse} -ple ${qwen4-sparse-engram} --mmproj ${qwen4-sparse-mmproj}";
+              filters = {
+                setParams = {
+                  temperature = 0.7;
+                  top_p = 0.80;
+                  top_k = 20;
+                  min_p = 0.0;
+                  presence_penalty = 1.5;
+                  repetition_penalty = 1.0;
+                  chat_template_kwargs = {
+                    enable_thinking = false;
+                  };
+                };
+                setParamsByID = {
+                  "$\{MODEL_ID\} (Thinking)" = {
+                    temperature = 1.0;
+                    top_p = 0.95;
+                    top_k = 20;
+                    min_p = 0.0;
+                    presence_penalty = 0.0;
+                    repetition_penalty = 1.0;
+                    chat_template_kwargs = {
+                      enable_thinking = true;
                     };
                   };
                   "$\{MODEL_ID\} (Instruct)" = {
