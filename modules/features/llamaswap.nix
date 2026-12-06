@@ -25,13 +25,15 @@
             # buildNumber/buildCommit are let-bound (not arguments) in the
             # nixpkgs package, so patch them out of the inherited strings.
             # They are purely informational: llama-server --version, /props, UI.
-            preConfigure =
-              lib.replace "LLAMA_BUILD_NUMBER=12774" "LLAMA_BUILD_NUMBER=12977"
+            preConfigure = builtins.replaceStrings
+              [ "LLAMA_BUILD_NUMBER=12774" ]
+              [ "LLAMA_BUILD_NUMBER=12977" ]
               prev.preConfigure;
-            cmakeFlags =
-              lib.map (flag:
-                lib.replace "-DLLAMA_BUILD_NUMBER=12774" "-DLLAMA_BUILD_NUMBER=12977"
-                (lib.replace "-DLLAMA_BUILD_COMMIT=1715275" "-DLLAMA_BUILD_COMMIT=1579b02" flag))
+            cmakeFlags = lib.map (flag:
+              builtins.replaceStrings
+              [ "-DLLAMA_BUILD_NUMBER=12774" "-DLLAMA_BUILD_COMMIT=1715275" ]
+              [ "-DLLAMA_BUILD_NUMBER=12977" "-DLLAMA_BUILD_COMMIT=1579b02" ]
+              flag)
               prev.cmakeFlags;
           });
           llama-server = lib.getExe' llama-cpp "llama-server";
