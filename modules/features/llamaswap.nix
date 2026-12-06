@@ -21,7 +21,7 @@
             # equivalent and the hash is unchanged.
             src = builtins.fetchurl {
               url = "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.1.1.tar.gz";
-              sha256 = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+              sha256 = "sha256-/AcLq3RDl9uov/fK8bFDRv9jBUGNpqRWrFt04pPk7Xs=";
             };
             npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
             # buildNumber/buildCommit are let-bound (not arguments) in the
