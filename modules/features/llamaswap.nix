@@ -19,13 +19,17 @@
             url = "https://huggingface.co/mradermacher/G4-MeroMero-26B-A4B-it-uncensored-heretic-i1-GGUF/resolve/main/G4-MeroMero-26B-A4B-it-uncensored-heretic.i1-Q6_K.gguf";
             sha256 = "8bdc9c0168dee138a42f373b341b5527e430635ac32aad91c66c63c620c23694";
           };
-          orion-sparse = pkgs.fetchurl {
-            url = "https://huggingface.co/bartowski/TheDrummer_Orion-26B-A4B-v1-GGUF/resolve/main/TheDrummer_Orion-26B-A4B-v1-Q8_0.gguf";
-            sha256 = "a61a8f5555e22cf5a448e634421b134f3f82c5556b56de80e418dbadb4012e0f";
+          qwen4-sparse = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+            sha256 = "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8";
           };
-          orion-sparse-mmproj = pkgs.fetchurl {
-            url = "https://huggingface.co/bartowski/TheDrummer_Orion-26B-A4B-v1-GGUF/resolve/main/mmproj-TheDrummer_Orion-26B-A4B-v1-f16.gguf";
-            sha256 = "d9432954aba518768f84b75198e626d91d19ed5288fce9e9480afbedf8db35a4";
+          qwen4-sparse-engram = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/engram/Qwen4-35B-A3B-engram-BF16.gguf_file";
+            sha256 = "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f";
+          };
+          qwen4-sparse-mmproj = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-BF16.gguf";
+            sha256 = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e";
           };
           glistening-gem-dense = pkgs.fetchurl {
             url = "https://huggingface.co/mradermacher/Glistening-Gem-31B-v2.1-i1-GGUF/resolve/main/Glistening-Gem-31B-v2.1.i1-Q6_K.gguf";
@@ -125,23 +129,39 @@
                 };
               };
             };
-            "Orion Sparse" = {
-              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${orion-sparse} --mmproj ${orion-sparse-mmproj}";
+            "Qwen4 Sparse" = {
+              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen4-sparse} -ple ${qwen4-sparse-engram} --mmproj ${qwen4-sparse-mmproj}";
               filters = {
                 setParams = {
-                  temperature = 0.9;
-                  min_p = 0.05;
+                  temperature = 0.7;
+                  top_p = 0.80;
+                  top_k = 20;
+                  min_p = 0.0;
+                  presence_penalty = 1.5;
+                  repetition_penalty = 1.0;
                   chat_template_kwargs = {
                     enable_thinking = false;
                   };
                 };
                 setParamsByID = {
                   "$\{MODEL_ID\} (Thinking)" = {
+                    temperature = 1.0;
+                    top_p = 0.95;
+                    top_k = 20;
+                    min_p = 0.0;
+                    presence_penalty = 0.0;
+                    repetition_penalty = 1.0;
                     chat_template_kwargs = {
                       enable_thinking = true;
                     };
                   };
                   "$\{MODEL_ID\} (Instruct)" = {
+                    temperature = 0.7;
+                    top_p = 0.80;
+                    top_k = 20;
+                    min_p = 0.0;
+                    presence_penalty = 1.5;
+                    repetition_penalty = 1.0;
                     chat_template_kwargs = {
                       enable_thinking = false;
                     };
