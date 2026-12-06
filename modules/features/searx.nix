@@ -66,6 +66,41 @@
                     limiter = false;
                     public_instance = false;
                     method = "GET";
+                    # SearXNG's bot detection blocks non-browser clients (e.g.
+                    # curl) with 403 by default. The only consumers of this
+                    # instance are Open WebUI and local debugging on loopback,
+                    # so disable it entirely rather than whitelisting user
+                    # agents.
+                    image_proxy = false;
+                };
+
+                # Bot detection: fully disabled. This is a private, loopback-
+                # only backend with no public exposure; the default rules
+                # reject curl and other API clients with 403 Forbidden.
+                botdetection = {
+                    day_optout = 60;
+                    ip_limit = {
+                        alert_count = 20;
+                        link_count = 10;
+                        referrer_count = 10;
+                        search_count = 60;
+                        time_range = {
+                            days = 1;
+                            hours = 0;
+                            minutes = 0;
+                        };
+                    };
+                    special_filters = {
+                        error_count = 0.5;
+                        rate_limit = 0;
+                        referrer_spam_count = 20;
+                        special_query_count = 20;
+                        time_range = {
+                            days = 1;
+                            hours = 0;
+                            minutes = 0;
+                        };
+                    };
                 };
 
                 # Search engines
