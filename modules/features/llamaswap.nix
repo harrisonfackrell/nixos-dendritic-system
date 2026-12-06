@@ -19,25 +19,9 @@
             url = "https://huggingface.co/mradermacher/G4-MeroMero-26B-A4B-it-uncensored-heretic-i1-GGUF/resolve/main/G4-MeroMero-26B-A4B-it-uncensored-heretic.i1-Q6_K.gguf";
             sha256 = "8bdc9c0168dee138a42f373b341b5527e430635ac32aad91c66c63c620c23694";
           };
-          qwen4-sparse = pkgs.fetchurl {
-            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
-            sha256 = "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8";
-          };
-          qwen4-sparse-engram = pkgs.fetchurl {
-            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/engram/Qwen4-35B-A3B-engram-BF16.gguf_file";
-            sha256 = "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f";
-          };
-          qwen4-sparse-mmproj = pkgs.fetchurl {
-            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-BF16.gguf";
-            sha256 = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e";
-          };
           glistening-gem-dense = pkgs.fetchurl {
             url = "https://huggingface.co/mradermacher/Glistening-Gem-31B-v2.1-i1-GGUF/resolve/main/Glistening-Gem-31B-v2.1.i1-Q6_K.gguf";
             sha256 = "a3b3c66e333021e387d52a62111deec2e617df6f7e9f3384b7ac7057abd83332";
-          };
-          lunelight-dense = pkgs.fetchurl {
-            url = "https://huggingface.co/zerofata/G4-LuneLight-31B-GGUF/resolve/main/G4-LuneLight-31B-Q6_K.gguf";
-            sha256 = "f386c743018a1eb72e95545691db2b2bb67f0f6a88f91fe41ea0e3c9f4e7eeac";
           };
           # General Productivity
           gemma4-sparse = pkgs.fetchurl {
@@ -73,9 +57,17 @@
             url = "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/main/mmproj-BF16.gguf";
             sha256 = "83ee4f4f205fa514161778c41df1ea14144faa0f713510893b63c2395f5c2d53";
           };
-          flint = pkgs.fetchurl {
-            url = "https://huggingface.co/unsloth/flint-GGUF/resolve/main/flint-UD-Q4_K_XL.gguf";
-            sha256 = "63c2ecc461ca545134b670c660e76fa20f47240f8d39b6510bfd21c4dd6e072f";
+          qwen4-sparse = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+            sha256 = "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8";
+          };
+          qwen4-sparse-engram = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/engram/Qwen4-35B-A3B-engram-BF16.gguf_file";
+            sha256 = "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f";
+          };
+          qwen4-sparse-mmproj = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-BF16.gguf";
+            sha256 = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e";
           };
         in {
           healthCheckTimeout = 60;
@@ -142,30 +134,6 @@
                   dry_allowed_length = 6;
                   # adaptive-p is not in the default chain; must be listed explicitly to activate it
                   samplers = [ "penalties" "dry" "top_n_sigma" "top_k" "typ_p" "top_p" "min_p" "xtc" "temperature" "adaptive_p" ];
-                  chat_template_kwargs = {
-                    enable_thinking = false;
-                  };
-                };
-                setParamsByID = {
-                  "$\{MODEL_ID\} (Thinking)" = {
-                    chat_template_kwargs = {
-                      enable_thinking = true;
-                    };
-                  };
-                  "$\{MODEL_ID\} (Instruct)" = {
-                    chat_template_kwargs = {
-                      enable_thinking = false;
-                    };
-                  };
-                };
-              };
-            };
-            "LuneLight Dense" = {
-              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 4 -cram 8192 -ctv q8_0 -ctk q8_0 --fit-target 0 --port $\{PORT\} --jinja -m ${lunelight-dense} --mmproj ${gemma4-dense-mmproj}";
-              filters = {
-                setParams = {
-                  temperature = 0.9;
-                  min_p = 0.5;
                   chat_template_kwargs = {
                     enable_thinking = false;
                   };
@@ -280,7 +248,7 @@
                 };
               };
             };
-                        "Qwen4 Sparse" = {
+            "Qwen4 Sparse" = {
               cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen4-sparse} -ple ${qwen4-sparse-engram} --mmproj ${qwen4-sparse-mmproj}";
               filters = {
                 setParams = {
@@ -317,16 +285,6 @@
                       enable_thinking = false;
                     };
                   };
-                };
-              };
-            };
-            "Flint Sparse" = {
-              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${flint}";
-              filters = {
-                setParams = {
-                  temperature = 1.0;
-                  top_p = 0.95;
-                  top_k = 20;
                 };
               };
             };
