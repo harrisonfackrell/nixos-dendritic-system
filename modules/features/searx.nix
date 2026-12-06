@@ -66,67 +66,76 @@
 
                 # Search engines
                 engines = lib.mapAttrsToList (name: value: { inherit name; } // value) {
+                    # General web search - optimized for quality and diversity
                     "duckduckgo".disabled = false;
-                    "brave".disabled = true;
+                    "duckduckgo".weight = 1.5;
+                    "brave".disabled = false;
+                    "brave".weight = 1.2;
                     "bing".disabled = false;
-                    "mojeek".disabled = true;
+                    "mojeek".disabled = false;
                     "mwmbl".disabled = false;
-                    "mwmbl".weight = 0.4;
+                    "mwmbl".weight = 0.3;
                     "qwant".disabled = true;
                     "crowdview".disabled = false;
-                    "crowdview".weight = 0.5;
-                    "curlie".disabled = true;
+                    "crowdview".weight = 0.4;
                     "ddg definitions".disabled = false;
-                    "ddg definitions".weight = 2;
+                    "ddg definitions".weight = 3;
+                    
+                    # Wikimedia projects - enable more for comprehensive knowledge
                     "wikibooks".disabled = false;
                     "wikidata".disabled = false;
-                    "wikiquote".disabled = true;
-                    "wikisource".disabled = true;
+                    "wikiquote".disabled = false;
+                    "wikisource".disabled = false;
                     "wikispecies".disabled = false;
                     "wikispecies".weight = 0.5;
                     "wikiversity".disabled = false;
                     "wikiversity".weight = 0.5;
                     "wikivoyage".disabled = false;
                     "wikivoyage".weight = 0.5;
+                    
+                    # Specialized tools
                     "currency".disabled = true;
                     "dictzone".disabled = true;
                     "lingva".disabled = true;
-                    "bing images".disabled = false;
+                    
+                    # Image search - streamlined for usefulness
+                    "bing images".disabled = true;
                     "brave.images".disabled = true;
                     "duckduckgo images".disabled = true;
                     "google images".disabled = false;
                     "qwant images".disabled = true;
                     "1x".disabled = true;
-                    "artic".disabled = false;
+                    "artic".disabled = true;
                     "deviantart".disabled = true;
                     "flickr".disabled = true;
-                    "imgur".disabled = false;
-                    "library of congress".disabled = false;
+                    "imgur".disabled = true;
                     "material icons".disabled = true;
                     "material icons".weight = 0.2;
                     "openverse".disabled = false;
                     "pinterest".disabled = true;
-                    "svgrepo".disabled = false;
-                    "unsplash".disabled = false;
-                    "wallhaven".disabled = false;
+                    "unsplash".disabled = true;
+                    "wallhaven".disabled = true;
                     "wikicommons.images".disabled = false;
                     "yacy images".disabled = true;
-                    "bing videos".disabled = false;
+                    
+                    # Video search - minimal for LLM use cases
+                    "bing videos".disabled = true;
                     "brave.videos".disabled = true;
                     "duckduckgo videos".disabled = true;
-                    "google videos".disabled = false;
-                    "qwant videos".disabled = false;
+                    "google videos".disabled = true;
+                    "qwant videos".disabled = true;
                     "dailymotion".disabled = true;
                     "google play movies".disabled = true;
-                    "invidious".disabled = true;
                     "odysee".disabled = true;
                     "peertube".disabled = false;
                     "piped".disabled = true;
-                    "rumble".disabled = false;
-                    "sepiasearch".disabled = false;
+                    "rumble".disabled = true;
+                    "sepiasearch".disabled = true;
                     "vimeo".disabled = true;
                     "youtube".disabled = false;
-                    "brave.news".disabled = true;
+                    
+                    # News - enable one for current events
+                    "brave.news".disabled = false;
                     "google news".disabled = true;
                 };
 
