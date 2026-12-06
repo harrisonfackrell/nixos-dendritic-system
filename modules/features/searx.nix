@@ -65,7 +65,8 @@
                 };
 
                 # Search engines
-                engines = lib.mapAttrsToList (name: value: { inherit name; } // value) {
+                engines = lib.filter (e: !(builtins.elem e.name [ "ahmia" "torch" ]))
+                    (lib.mapAttrsToList (name: value: { inherit name; } // value) {
                     # General web search - optimized for quality and diversity
                     "duckduckgo".disabled = false;
                     "duckduckgo".weight = 1.5;
@@ -137,7 +138,11 @@
                     # News - enable one for current events
                     "brave.news".disabled = false;
                     "google news".disabled = true;
-                };
+                    });
+                    # Upstream SearXNG ships these engine definitions with a
+                    # missing/invalid "engine" field, so they fail to load on
+                    # every startup even when disabled (ahmia = onion search,
+                    # torch = I2P search). Strip them entirely.
 
                 # Outgoing requests
                 outgoing = {
