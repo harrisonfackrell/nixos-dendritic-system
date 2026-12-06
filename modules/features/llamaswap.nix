@@ -249,7 +249,7 @@
               };
             };
             "Qwen4 Sparse" = {
-              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen4-sparse} -ple ${qwen4-sparse-engram} --mmproj ${qwen4-sparse-mmproj}";
+              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen4-sparse} --ple ${qwen4-sparse-engram} --mmproj ${qwen4-sparse-mmproj} --no-mmproj-offload";
               filters = {
                 setParams = {
                   temperature = 0.7;
