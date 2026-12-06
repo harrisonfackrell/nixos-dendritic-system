@@ -45,7 +45,11 @@
                     autocomplete = "duckduckgo";
                     ban_time_on_fail = 5;
                     max_ban_time_on_fail = 120;
-                    formats = [ "json" ];
+                    # "json" enables the API Open WebUI dials; "json_se" adds
+                    # per-result engine attribution, which lets you see which
+                    # engine produced each result when debugging relevance:
+                    #   curl 'http://127.0.0.1:8888/search?q=...&format=json_se'
+                    formats = [ "json" "json_se" ];
                 };
 
                 # Server configuration: loopback only.
@@ -65,6 +69,9 @@
                 };
 
                 # Search engines
+                # Engines with a missing/invalid "engine" field in upstream
+                # SearXNG's definitions fail to load on every startup even when
+                # disabled, so they are stripped from the generated list here.
                 engines = lib.filter (e: !(builtins.elem e.name [ "ahmia" "torch" ]))
                     (lib.mapAttrsToList (name: value: { inherit name; } // value) {
                     # General web search - optimized for quality and diversity
@@ -74,17 +81,23 @@
                     "brave".weight = 1.2;
                     "bing".disabled = false;
                     "mojeek".disabled = false;
-                    "mwmbl".disabled = false;
-                    "mwmbl".weight = 0.3;
+                    # mwmbl: minimalist index with weak relevance - it matches
+                    # single common words ("one", "1") and floods results with
+                    # noise for niche queries. Disabled.
+                    "mwmbl".disabled = true;
                     "qwant".disabled = true;
-                    "crowdview".disabled = false;
-                    "crowdview".weight = 0.4;
+                    # crowdview: aggregator that pulls in irrelevant third-party
+                    # results (shipping companies, gov portals) for ambiguous
+                    # queries. Disabled.
+                    "crowdview".disabled = true;
                     "ddg definitions".disabled = false;
                     "ddg definitions".weight = 3;
                     
                     # Wikimedia projects - enable more for comprehensive knowledge
-                    "wikibooks".disabled = false;
-                    "wikidata".disabled = false;
+                    # wikidata: knowledge-graph lookups match on single tokens
+                    # (e.g. returning the Wikipedia article for "1") and add no
+                    # useful web results for LLM search. Disabled.
+                    "wikidata".disabled = true;
                     "wikiquote".disabled = false;
                     "wikisource".disabled = false;
                     "wikispecies".disabled = false;
