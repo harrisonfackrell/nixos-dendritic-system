@@ -15,11 +15,13 @@
           # nixos-unstable pin reaches v1.1.1.
           llama-cpp = pkgs.llama-cpp-vulkan.overrideAttrs (final: prev: {
             version = "1.1.1";
-            src = lib.fetchFromGitHub {
-              owner = "ggml-org";
-              repo = "llama.cpp";
-              tag = "v1.1.1";
-              hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+            # fetchFromGitHub is unavailable here: the `lib` of a NixOS module
+            # set is the non-local-support lib without fetchers. fetchFromGitHub
+            # only wraps this exact tarball URL, so builtins.fetchurl is
+            # equivalent and the hash is unchanged.
+            src = builtins.fetchurl {
+              url = "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.1.1.tar.gz";
+              sha256 = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
             };
             npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
             # buildNumber/buildCommit are let-bound (not arguments) in the
