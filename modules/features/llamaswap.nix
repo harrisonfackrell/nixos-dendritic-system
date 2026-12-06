@@ -8,7 +8,32 @@
         listenAddress = "0.0.0.0";
         port = 5001;
         settings = let
-          llama-cpp = pkgs.llama-cpp-vulkan;
+          # nixpkgs pins llama-cpp 1.1.0 (b12774, Nov 26), which predates Qwen4
+          # model support (upstream #33626, merged Dec 3). This mirrors the
+          # upstream bump to v1.1.1 (b12977) from NixOS/nixpkgs#597429 (master
+          # only, not yet in nixos-unstable) and can be dropped once the
+          # nixos-unstable pin reaches v1.1.1.
+          llama-cpp = pkgs.llama-cpp-vulkan.overrideAttrs (final: prev: {
+            version = "1.1.1";
+            src = lib.fetchFromGitHub {
+              owner = "ggml-org";
+              repo = "llama.cpp";
+              tag = "v1.1.1";
+              hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+            };
+            npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+            # buildNumber/buildCommit are let-bound (not arguments) in the
+            # nixpkgs package, so patch them out of the inherited strings.
+            # They are purely informational: llama-server --version, /props, UI.
+            preConfigure =
+              lib.replace "LLAMA_BUILD_NUMBER=12774" "LLAMA_BUILD_NUMBER=12977"
+              prev.preConfigure;
+            cmakeFlags =
+              lib.map (flag:
+                lib.replace "-DLLAMA_BUILD_NUMBER=12774" "-DLLAMA_BUILD_NUMBER=12977"
+                (lib.replace "-DLLAMA_BUILD_COMMIT=1715275" "-DLLAMA_BUILD_COMMIT=1579b02" flag))
+              prev.cmakeFlags;
+          });
           llama-server = lib.getExe' llama-cpp "llama-server";
           # Roleplaying
           meromero-sparse = pkgs.fetchurl {
