@@ -122,7 +122,7 @@
         # wiped on reboot unless persisted via agenix/sops-nix or a systemd
         # LoadCredential= set from an encrypted store.
 
-        # Nginx reverse proxy to serve Szurubooru and Crustacean under subpaths
+        # Nginx reverse proxy to serve Szurubooru UI + API under /szurubooru/ subpath
         # This avoids conflict with Open WebUI which runs on port 8080 at the root path
         services.nginx = {
             enable = true;
@@ -145,16 +145,13 @@
                     tryFiles = "$uri $uri/index.htm";
                 };
                 
-                # Crustacean web app proxied under /crustacean/ subpath
-                locations."/crustacean/".proxyPass = "http://127.0.0.1:3001/";
-                
                 # Security headers
                 extraConfig = ''
                     add_header X-Frame-Options "SAMEORIGIN" always;
                     add_header X-Content-Type-Options "nosniff" always;
                     add_header X-XSS-Protection "1; mode=block" always;
                     
-                    # Rate limiting for APIs (optional but recommended for public exposure)
+                    # Rate limiting for API (optional but recommended for public exposure)
                     limit_req zone=szuru burst=20 nodelay;
                 '';
             };
