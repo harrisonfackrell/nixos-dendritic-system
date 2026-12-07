@@ -94,7 +94,9 @@
             ensureUsers = [
                 {
                     name = "szurubooru";
-                    ensurePermissions."DATABASE szurubooru" = "ALL PRIVILEGES";
+                    # Grants ownership of the same-named database (must be
+                    # listed in ensureDatabases, which it is above).
+                    ensureDBOwnership = true;
                 }
             ];
         };
