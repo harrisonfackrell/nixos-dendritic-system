@@ -65,8 +65,10 @@
                 
                 settings = {
                     name = "Sith Archives";
-                    domain = "http://sith.khetanna.party:8000";
-                    
+                    # Public domain for the board; the local nginx vhost below
+                    # terminates it and proxies to this service on port 8000.
+                    domain = "http://archive.khetanna.party";
+
                     # Secret file for password hashing and static content
                     # NOTE: Replace with actual secret file path in production
                     secretFile = "/etc/nixos/szurubooru-secret";
@@ -113,7 +115,47 @@
         # wiped on reboot unless persisted via agenix/sops-nix or a systemd
         # LoadCredential= set from an encrypted store.
 
-        networking.firewall.allowedTCPPorts = [ 8000 ];
+        networking.firewall.allowedTCPPorts = [ 8000 80 443 ];
+
+        # Second, deliberately narrow reverse proxy.
+        #
+        # The LXC on the Proxmox host running the main nginx proxy container
+        # cannot reach the local szurubooru filesystem (client images etc.),
+        # so it proxies archive.khetanna.party to THIS host instead. Only this
+        # single vhost is defined: it matches archive.khetanna.party and
+        # forwards to the szurubooru client on 127.0.0.1:8000. No other
+        # sitharchives service is proxied or touched here, and no other
+        # service on this host owns port 80/443 (searx intentionally runs
+        # without an nginx vhost), so enabling nginx cannot break routing of
+        # existing services. sith.khetanna.party is served by Open WebUI on
+        # port 8080 directly, not by nginx, and is unaffected.
+        #
+        # TODO: once TLS is provisioned (e.g. acme-certifier or certbot from
+        # the main proxy), replace the plain 80 listener with a 443 ssl one
+        # and drop 80.
+        # TODO (optional, recommended): restrict 80/443 to the Proxmox LXC's
+        # LAN IP once known, replacing the blanket rules with e.g.:
+        #   allowedTCPPortRanges = [
+        #     { from = 80; to = 80; destinations = [ "192.168.x.y" ]; }
+        #     { from = 443; to = 443; destinations = [ "192.168.x.y" ]; }
+        #   ];
+        #   allowedTCPPorts = [ 8000 ];
+        services.nginx = {
+            enable = true;
+            recommendedTlsSettings = true;
+            virtualHosts."archive.khetanna.party" = {
+                enableACME = false;
+                forceSSL = false;
+                locations."/" = {
+                    proxyPass = "http://127.0.0.1:8000";
+                    proxyWebsockets = true;
+                    extraConfig = ''
+                        # Szurubooru client uploads large image batches.
+                        client_max_body_size 512m;
+                    '';
+                };
+            };
+        };
 
         environment.systemPackages = [ pkgs.git ];
 
