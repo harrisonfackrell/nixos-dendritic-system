@@ -108,8 +108,8 @@
                     "brave".disabled = false;
                     "brave".weight = 1.2;
                     "bing".disabled = false;
-                    "mojeek".disabled = false;
-                    "mwmbl".disabled = false;
+                    "mojeek".disabled = true;
+                    "mwmbl".disabled = true;
                     "mwmbl".weight = 0.3;
                     "qwant".disabled = true;
                     "crowdview".disabled = false;
@@ -120,7 +120,7 @@
                     # Wikimedia projects - enable more for comprehensive knowledge
                     "wikibooks".disabled = false;
                     "wikidata".disabled = false;
-                    "wikiquote".disabled = false;
+                    "wikiquote".disabled = true;
                     "wikisource".disabled = false;
                     "wikispecies".disabled = false;
                     "wikispecies".weight = 0.5;
