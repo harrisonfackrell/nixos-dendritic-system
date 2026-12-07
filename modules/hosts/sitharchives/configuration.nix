@@ -65,9 +65,15 @@
                 
                 settings = {
                     name = "Sith Archives";
-                    # Public domain for the board; the local nginx vhost below
-                    # terminates it and proxies to this service on port 8000.
-                    domain = "http://archive.khetanna.party";
+                    # Public domain for the board. MUST be https: this value
+                    # feeds data_url (${domain}/data/), and contentUrl /
+                    # thumbnailUrl in API responses are built from it at
+                    # request time (not stored in the DB). On an http value,
+                    # browsers on https://archive.khetanna.party block every
+                    # post image as mixed content. The public TLS is
+                    # terminated by the outer proxy; this host's nginx
+                    # itself still listens on plain port 80.
+                    domain = "https://archive.khetanna.party";
 
                     # Secret file for password hashing and static content
                     # NOTE: Replace with actual secret file path in production
