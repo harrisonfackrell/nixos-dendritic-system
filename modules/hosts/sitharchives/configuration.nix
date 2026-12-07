@@ -75,6 +75,37 @@
                     # itself still listens on plain port 80.
                     domain = "https://archive.khetanna.party";
 
+                    # Access control: private board.
+                    #
+                    # The server merges config.yaml recursively over its
+                    # shipped config.yaml.dist defaults, so only these keys
+                    # override; everything else keeps its upstream default.
+                    # "nobody" is the top of the rank ladder (anonymous ->
+                    # restricted -> regular -> power -> moderator ->
+                    # administrator -> nobody) and no user can hold it, so
+                    # "nobody" means "no one".
+                    privileges = {
+                        # Disable self-registration: accounts are created
+                        # manually with szuru-admin (shipped in the
+                        # szurubooru server package):
+                        #   szuru-admin user:create <name> <password> --role regular
+                        "users:create:self" = "nobody";
+                        # Fully private: anonymous users may not read the
+                        # board at all. Login still works for existing
+                        # accounts (user_tokens:create:self defaults to
+                        # regular, i.e. anonymous may log in but nothing
+                        # else).
+                        "posts:list" = "regular";
+                        "posts:view" = "regular";
+                        "posts:view:featured" = "regular";
+                        "tags:list" = "regular";
+                        "tags:view" = "regular";
+                        "pools:list" = "regular";
+                        "pools:view" = "regular";
+                        "tag_categories:list" = "regular";
+                        "tag_categories:view" = "regular";
+                    };
+
                     # Secret file for password hashing and static content
                     # NOTE: Replace with actual secret file path in production
                     secretFile = "/etc/nixos/szurubooru-secret";
@@ -191,6 +222,25 @@
                 locations."/data/" = {
                     # Uploaded images/thumbnails (server config data_dir).
                     root = "${config.services.szurubooru.dataDir}";
+                    # HTTP Basic Auth protects image URLs from being fetched
+                    # by strangers who don't have a szurubooru session (the
+                    # paths are guessable from the API responses, which are
+                    # themselves now login-gated). Deliberately /data/ ONLY,
+                    # not vhost-wide:
+                    #   * szurubooru's login call sends its OWN
+                    #     "Authorization: Basic <szurubooru user:pass>"
+                    #     header, which vhost-wide auth would intercept and
+                    #     validate against htpasswd instead;
+                    #   * after login the client switches to
+                    #     "Authorization: token ...", and nginx's auth_basic
+                    #     rejects non-Basic Authorization schemes with 400,
+                    #     which would break every API call.
+                    # UX: the browser prompts once when the first image 401s,
+                    # then caches the Basic credentials for the origin and
+                    # reuses them on all <img> requests (which carry no
+                    # explicit Authorization header, so they are unaffected
+                    # by the API's own headers).
+                    basicAuthFile = "/etc/nixos/szurubooru-htpasswd";
                     extraConfig = ''
                         sendfile on;
                         tcp_nopush on;
