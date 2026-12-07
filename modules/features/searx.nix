@@ -104,93 +104,266 @@
                 };
 
                 # Search engines
-                # Engines with a missing/invalid "engine" field in upstream
-                # SearXNG's definitions fail to load on every startup even when
-                # disabled, so they are stripped from the generated list here.
+                #
+                # Aggressive, minimal configuration. Open WebUI queries this
+                # instance as /search?q=...&format=json with NO categories
+                # parameter, which means SearXNG runs every engine in the
+                # default "general" category on EVERY query. Upstream ships a
+                # large number of engines enabled by default, and engines
+                # without an explicit `categories:` line are implicitly
+                # "general" -- so metasearch aggregators (dogpile, findborg),
+                # top-level news sites (google news, bing news, yahoo news,
+                # reuters), academic indexes (arxiv, google scholar, pubmed)
+                # and misc junk (ebay, kickass, soundcloud, genius, 500px)
+                # all fire on every single query and flood the results with
+                # one-token incidental matches.
+                #
+                # Strategy: keep exactly six high-precision general engines
+                # and explicitly disable every other engine that is enabled
+                # by default upstream, so a future upstream default change
+                # cannot silently reintroduce noise. If you want a category
+                # back (images, videos, news, scholar, ...), un-disable the
+                # specific engines below -- they only run when that category
+                # is explicitly requested, so they do not pollute plain
+                # general searches.
                 engines = lib.filter (e: !(builtins.elem e.name [ "ahmia" "torch" ]))
                     (lib.mapAttrsToList (name: value: { inherit name; } // value) {
-                    # General web search - optimized for quality and diversity
+                    # --- Enabled: the only engines that run on plain queries ---
+                    # Strong general web indexes with real relevance ranking.
                     "duckduckgo".disabled = false;
                     "duckduckgo".weight = 1.5;
                     "brave".disabled = false;
                     "brave".weight = 1.2;
                     "bing".disabled = false;
                     "mojeek".disabled = false;
-                    # mwmbl: minimalist index with weak relevance - it matches
-                    # single common words ("one", "1") and floods results with
-                    # noise for niche queries. Disabled.
-                    "mwmbl".disabled = true;
-                    "qwant".disabled = true;
-                    # crowdview: aggregator that pulls in irrelevant third-party
-                    # results (shipping companies, gov portals) for ambiguous
-                    # queries. Disabled.
-                    "crowdview".disabled = true;
+                    # Wikipedia is the single most useful "general" result
+                    # source for an LLM: dense, factual, no ads or news noise.
+                    "wikipedia".disabled = false;
+                    "wikipedia".weight = 1.2;
+                    # Dictionary definitions beat top-10 web spam for short
+                    # single-word queries; weight high so they rank at the top.
                     "ddg definitions".disabled = false;
                     "ddg definitions".weight = 3;
-                    
-                    # Wikimedia projects - enable more for comprehensive knowledge
-                    # wikidata: knowledge-graph lookups match on single tokens
-                    # (e.g. returning the Wikipedia article for "1") and add no
-                    # useful web results for LLM search. Disabled.
-                    "wikidata".disabled = true;
-                    "wikiquote".disabled = false;
-                    "wikisource".disabled = false;
-                    "wikispecies".disabled = false;
-                    "wikispecies".weight = 0.5;
-                    "wikiversity".disabled = false;
-                    "wikiversity".weight = 0.5;
-                    "wikivoyage".disabled = false;
-                    "wikivoyage".weight = 0.5;
-                    
-                    # Specialized tools
-                    "currency".disabled = true;
-                    "dictzone".disabled = true;
-                    "lingva".disabled = true;
-                    
-                    # Image search - streamlined for usefulness
+
+                    # --- General web: disabled upstream-default noise ---
+                    # metasearch aggregators: they re-serve other engines'
+                    # raw output and match single common words aggressively.
+                    "dogpile".disabled = true;
+                    "findborg".disabled = true;
+                    "crowdview".disabled = true;
+                    "mwmbl".disabled = true;
+                    "startpage".disabled = true;  # also inactive upstream (PoW captcha)
+                    "sepiasearch".disabled = true;
+                    "yep".disabled = true;
+                    "qwant".disabled = true;
+                    "yandex api".disabled = true;
+                    "braveapi".disabled = true;   # needs an API key
+                    "exaapi".disabled = true;     # needs an API key
+                    "jina".disabled = true;       # needs an API key
+                    "google cse".disabled = true; # needs an API key
+                    "wikidata".disabled = true;   # knowledge graph: single-token matches
+                    "wikimini".disabled = true;
+
+                    # --- News: disabled (top-level news sites are the
+                    #     "stupid irrelevant results") ---
+                    "google news".disabled = true;
+                    "bing news".disabled = true;
+                    "yahoo news".disabled = true;
+                    "duckduckgo news".disabled = true;
+                    "brave.news".disabled = true;
+                    "reuters".disabled = true;
+                    "dogpile news".disabled = true;
+                    "findborg news".disabled = true;
+                    "mojeek news".disabled = true;
+                    "startpage news".disabled = true;
+                    "wikinews".disabled = true;
+                    "sina".disabled = true;
+                    "chinaso news".disabled = true;
+                    "searchzee news".disabled = true;
+                    "xprivo news".disabled = true;
+                    "fireball news".disabled = true;
+
+                    # --- Images: disabled (irrelevant to the LLM JSON API) ---
+                    "duckduckgo images".disabled = true;
+                    "google images".disabled = true;
+                    "google cse images".disabled = true;
                     "bing images".disabled = true;
                     "brave.images".disabled = true;
-                    "duckduckgo images".disabled = true;
-                    "google images".disabled = false;
                     "qwant images".disabled = true;
+                    "mojeek images".disabled = true;
+                    "startpage images".disabled = true;
+                    "dogpile images".disabled = true;
+                    "findborg images".disabled = true;
                     "1x".disabled = true;
+                    "500px".disabled = true;
                     "artic".disabled = true;
+                    "artstation".disabled = true;
                     "deviantart".disabled = true;
                     "flickr".disabled = true;
+                    "flickr_api".disabled = true;
                     "imgur".disabled = true;
                     "material icons".disabled = true;
-                    "material icons".weight = 0.2;
-                    "openverse".disabled = false;
+                    "openverse".disabled = true;
+                    "pexels".disabled = true;
+                    "photon".disabled = true;
+                    "picjumbo".disabled = true;
                     "pinterest".disabled = true;
+                    "stocksnap".disabled = true;
                     "unsplash".disabled = true;
                     "wallhaven".disabled = true;
-                    "wikicommons.images".disabled = false;
+                    "wikicommons.images".disabled = true;
                     "yacy images".disabled = true;
-                    
-                    # Video search - minimal for LLM use cases
-                    "bing videos".disabled = true;
-                    "brave.videos".disabled = true;
+
+                    # --- Videos: disabled ---
                     "duckduckgo videos".disabled = true;
                     "google videos".disabled = true;
+                    "bing videos".disabled = true;
+                    "brave.videos".disabled = true;
                     "qwant videos".disabled = true;
+                    "dogpile videos".disabled = true;
+                    "findborg videos".disabled = true;
                     "dailymotion".disabled = true;
                     "google play movies".disabled = true;
                     "odysee".disabled = true;
-                    "peertube".disabled = false;
+                    "peertube".disabled = true;
                     "piped".disabled = true;
                     "rumble".disabled = true;
-                    "sepiasearch".disabled = true;
+                    "sepiasearch videos".disabled = true;
                     "vimeo".disabled = true;
-                    "youtube".disabled = false;
-                    
-                    # News - enable one for current events
-                    "brave.news".disabled = false;
-                    "google news".disabled = true;
+                    "youtube".disabled = true;
+                    "youtube_api".disabled = true;  # needs an API key
+                    "wikicommons.videos".disabled = true;
+                    "yacy videos".disabled = true;
+
+                    # --- Music / audio / misc media: disabled ---
+                    "bandcamp".disabled = true;
+                    "freesound".disabled = true;
+                    "mixcloud".disabled = true;
+                    "piped.music".disabled = true;
+                    "radio browser".disabled = true;
+                    "soundcloud".disabled = true;
+                    "wikicommons.audio".disabled = true;
+                    "wikicommons.files".disabled = true;
+                    "wttr.in".disabled = true;
+
+                    # --- Academic / science: disabled by default because they
+                    #     are in the implicit "general" category, so they fire
+                    #     on every query and dump papers for any term that
+                    #     appears in a paper title. Re-enable individually if
+                    #     you want research results. ---
+                    "arxiv".disabled = true;
+                    "astrophysics data system".disabled = true;
+                    "core.ac.uk".disabled = true;
+                    "europepmc".disabled = true;
+                    "google scholar".disabled = true;
+                    "openairedatasets".disabled = true;
+                    "openairepublications".disabled = true;
+                    "pdbe".disabled = true;
+                    "pubmed".disabled = true;
+                    "semantic scholar".disabled = true;
+                    "springer nature".disabled = true;
+
+                    # --- IT / programming: disabled (niche for a general LLM
+                    #     search backend, and they match on single keywords) ---
+                    "anaconda".disabled = true;
+                    "arch linux wiki".disabled = true;
+                    "azure".disabled = true;
+                    "bitbucket".disabled = true;
+                    "codeberg".disabled = true;
+                    "docker hub".disabled = true;
+                    "elasticsearch".disabled = true;
+                    "fdroid".disabled = true;
+                    "gentoo".disabled = true;
+                    "github".disabled = true;
+                    "github code".disabled = true;
+                    "gitea.com".disabled = true;
+                    "gitlab".disabled = true;
+                    "hoogle".disabled = true;
+                    "lib.rs".disabled = true;
+                    "mankier".disabled = true;
+                    "mdn".disabled = true;
+                    "nixos wiki".disabled = true;
+                    "pypi".disabled = true;
+                    "rubygems".disabled = true;
+                    "stackoverflow".disabled = true;
+                    "askubuntu".disabled = true;
+                    "superuser".disabled = true;
+                    "sourcehut".disabled = true;
+                    "pkg.go.dev".disabled = true;
+                    "alpine linux packages".disabled = true;
+                    "cachy os packages".disabled = true;
+                    "apk mirror".disabled = true;
+                    "apple app store".disabled = true;
+                    "google play apps".disabled = true;
+                    "free software directory".disabled = true;
+                    "minecraft wiki".disabled = true;
+                    "crossref".disabled = true;
+                    "etymonline".disabled = true;
+                    "wordnik".disabled = true;
+
+                    # --- Wikimedia subprojects: disabled (they are in the
+                    #     implicit "general" category, so they run on every
+                    #     query and match single words like book titles) ---
+                    "wikibooks".disabled = true;
+                    "wikiquote".disabled = true;
+                    "wikisource".disabled = true;
+                    "wikispecies".disabled = true;
+                    "wiktionary".disabled = true;
+                    "wikiversity".disabled = true;
+                    "wikivoyage".disabled = true;
+                    "annas archive".disabled = true;
+
+                    # --- Social / forums: disabled ---
+                    "lemmy communities".disabled = true;
+                    "lemmy users".disabled = true;
+                    "lemmy posts".disabled = true;
+                    "lemmy comments".disabled = true;
+                    "mastodon users".disabled = true;
+                    "mastodon hashtags".disabled = true;
+                    "tootfinder".disabled = true;
+                    "boardreader".disabled = true;
+                    "wiby".disabled = true;
+                    "9gag".disabled = true;
+                    "giphy".disabled = true;
+                    "gmx".disabled = true;
+
+                    # --- Torrents / shopping / misc junk: disabled ---
+                    "kickass".disabled = true;
+                    "piratebay".disabled = true;
+                    "1337x".disabled = true;
+                    "solidtorrents".disabled = true;
+                    "bt4g".disabled = true;
+                    "Torznab EZTV".disabled = true;
+                    "ebay".disabled = true;
+                    "shopify stock".disabled = true;
+                    "geizhals".disabled = true;
+                    "genius".disabled = true;
+                    "goodreads".disabled = true;
+                    "readerfunded".disabled = true;
+                    "ecosystems".disabled = true;
+                    "chefkoch".disabled = true;
+                    "openstreetmap".disabled = true;
+                    "apple maps".disabled = true;
+                    "currency".disabled = true;
+                    "wolframalpha".disabled = true;
+                    "wolframalpha_api".disabled = true;
+
+                    # --- Translators / definitions: disabled ---
+                    "libretranslate".disabled = true;
+                    "lingva".disabled = true;
+                    "deepl".disabled = true;
+                    "mymemory translated".disabled = true;
+                    "dictzone".disabled = true;
+
+                    # --- Onions / darknet: disabled ---
+                    "ahmia".disabled = true;
+                    "torch".disabled = true;
                     });
-                    # Upstream SearXNG ships these engine definitions with a
-                    # missing/invalid "engine" field, so they fail to load on
-                    # every startup even when disabled (ahmia = onion search,
-                    # torch = I2P search). Strip them entirely.
+                    # Upstream SearXNG ships the ahmia/torch engine definitions
+                    # with a missing/invalid "engine" field, so they fail to
+                    # load on every startup even when disabled. The filter
+                    # above strips them from the generated list entirely; the
+                    # explicit disabled entries here are just belt-and-suspenders.
 
                 # Outgoing requests
                 outgoing = {
@@ -201,15 +374,13 @@
                     enable_http2 = true;
                 };
 
-                # Enabled plugins
+                # Enabled plugins: minimal. "Basic Calculator", "Hash plugin"
+                # and "Tor check plugin" are useless for an LLM search
+                # backend; "Hostnames plugin" does nothing without a
+                # hostnames config block; "Unit converter" is redundant.
                 enabled_plugins = [
-                    "Basic Calculator"
-                    "Hash plugin"
-                    "Tor check plugin"
-                    "Open Access DOI rewrite"
-                    "Hostnames plugin"
-                    "Unit converter plugin"
                     "Tracker URL Remover"
+                    "Open Access DOI rewrite"
                 ];
             };
         };
