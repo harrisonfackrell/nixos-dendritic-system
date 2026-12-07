@@ -140,18 +140,54 @@
         #     { from = 443; to = 443; destinations = [ "192.168.x.y" ]; }
         #   ];
         #   allowedTCPPorts = [ 8000 ];
+        # NOTE: the szurubooru nixpkgs module only runs the SERVER (the REST
+        # API on port 8000, routes mounted at /). The CLIENT is a separate
+        # static-file package (pkgs.szurubooru-client: html/js/css, entry file
+        # index.htm) that nothing in the module serves — this vhost hosts it,
+        # mirroring upstream's own client nginx.conf (client/nginx.conf.docker):
+        #   /        -> static client files
+        #   /api/*   -> proxied to the server with the /api prefix stripped
+        #   /data/*  -> the uploaded-image data dir (config data_url, which
+        #               defaults to ${domain}/data/, so the URLs line up)
         services.nginx = {
             enable = true;
             recommendedTlsSettings = true;
             virtualHosts."archive.khetanna.party" = {
                 enableACME = false;
                 forceSSL = false;
+                root = "${config.services.szurubooru.client.package}/";
                 locations."/" = {
-                    proxyPass = "http://127.0.0.1:8000";
+                    extraConfig = ''
+                        # SPA-ish fallback: the client's entry file is
+                        # index.htm (not index.html).
+                        try_files $uri $uri/ /index.htm;
+                    '';
+                };
+                locations."/api/" = {
+                    # Strip the /api prefix: the server's routes are mounted
+                    # at / (e.g. /api/posts -> http://127.0.0.1:8000/posts).
+                    proxyPass = "http://127.0.0.1:8000/";
                     proxyWebsockets = true;
                     extraConfig = ''
-                        # Szurubooru client uploads large image batches.
-                        client_max_body_size 512m;
+                        # Upstream's client nginx allows 1 GiB uploads; match it
+                        # so large batch uploads don't fail at the proxy.
+                        client_max_body_size 1g;
+                    '';
+                };
+                locations."~ ^/api$" = {
+                    extraConfig = ''
+                        # Upstream client nginx redirects /api -> /api/ so
+                        # the /api/ location above matches.
+                        return 302 /api/;
+                    '';
+                };
+                locations."/data/" = {
+                    # Uploaded images/thumbnails (server config data_dir).
+                    root = "${config.services.szurubooru.dataDir}";
+                    extraConfig = ''
+                        sendfile on;
+                        tcp_nopush on;
+                        tcp_nodelay on;
                     '';
                 };
             };
