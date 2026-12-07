@@ -55,6 +55,62 @@
             openFirewall = true;
         };
 
+        # Szurubooru image board service
+        services.szurubooru = {
+            enable = true;
+            
+            server = {
+                port = 8000;
+                host = "0.0.0.0";
+                
+                settings = {
+                    name = "Sith Archives";
+                    domain = "http://sith.khetanna.party:8000";
+                    
+                    # Secret file for password hashing and static content
+                    # NOTE: Replace with actual secret file path in production
+                    secretFile = "/etc/nixos/szurubooru-secret";
+                };
+            };
+            
+            database = {
+                host = "localhost";
+                port = 5432;
+                name = "szurubooru";
+                user = "szurubooru";
+                # NOTE: Replace with actual password file path in production
+                passwordFile = "/etc/nixos/szurubooru-db-password";
+            };
+        };
+
+        # Enable PostgreSQL for Szurubooru.
+        # The szurubooru module connects over TCP with password auth
+        # (postgresql://szurubooru:...@localhost:5432/szurubooru). NixOS's
+        # default pg_hba.conf already allows md5 logins from 127.0.0.1, so no
+        # custom authentication rules are needed here.
+        services.postgresql = {
+            enable = true;
+            ensureDatabases = [ "szurubooru" ];
+            ensureUsers = [
+                {
+                    name = "szurubooru";
+                    ensurePermissions."DATABASE szurubooru" = "ALL PRIVILEGES";
+                }
+            ];
+        };
+
+        # Secret management - these files must exist before szurubooru.service
+        # starts (systemd LoadCredential fails on missing files). The szurubooru
+        # user/group are created automatically by this module's activation
+        # script, so pre-deployment secret files should be root-owned 0600 --
+        # LoadCredential runs as PID 1 before dropping privileges, so the
+        # service user never needs to own or read them. Create them with:
+        #   install -m0600 /dev/null /run/secrets/szurubooru-secret
+        #   echo "$(openssl rand -hex 32)" > /run/secrets/szurubooru-secret
+        # (same for szurubooru-db-password). Note: /run is tmpfs, so these are
+        # wiped on reboot unless persisted via agenix/sops-nix or a systemd
+        # LoadCredential= set from an encrypted store.
+
         networking.firewall.allowedTCPPorts = [ 8000 ];
 
         environment.systemPackages = [ pkgs.git ];
