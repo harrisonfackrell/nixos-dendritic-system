@@ -157,9 +157,10 @@
                 forceSSL = false;
                 root = "${config.services.szurubooru.client.package}/";
                 locations."/" = {
+                    # The client's entry file is index.htm; nginx's default
+                    # index (index.html) would 403 on the directory.
+                    index = "index.htm";
                     extraConfig = ''
-                        # SPA-ish fallback: the client's entry file is
-                        # index.htm (not index.html).
                         try_files $uri $uri/ /index.htm;
                     '';
                 };
