@@ -122,18 +122,8 @@
         # wiped on reboot unless persisted via agenix/sops-nix or a systemd
         # LoadCredential= set from an encrypted store.
 
-        # Nginx serves the Szurubooru UI on port 80 (API + static client + data).
-        #
-        # NOTE: Crustacean is NOT proxied here. Its server already serves its own
-        # bundled client at the root path (express.static + SPA fallback), and its
-        # HTML references assets with absolute paths (/assets/...), so proxying it
-        # under a subpath like /crustacean/ would break asset loading (white
-        # screen). Access Crustacean directly on its own port instead:
-        #   http://<host>:3001/
-        #
-        # Szurubooru has the same absolute-asset constraint, so it also cannot be
-        # served under a subpath -- it gets port 80 to itself. Open WebUI lives on
-        # port 8080 and is unaffected.
+        # Nginx reverse proxy to serve Szurubooru and Crustacean under subpaths
+        # This avoids conflict with Open WebUI which runs on port 8080 at the root path
         services.nginx = {
             enable = true;
             
@@ -144,16 +134,19 @@
                 ];
                 
                 # Szurubooru API requests go to the szurubooru server
-                locations."/api/".proxyPass = "http://127.0.0.1:8000/";
+                locations."/szurubooru/api/".proxyPass = "http://127.0.0.1:8000/";
                 
                 # Static data files (uploads, thumbnails) served from szurubooru's data directory
-                locations."/data/".alias = "${config.services.szurubooru.dataDir}/data/";
+                locations."/szurubooru/data/".alias = "${config.services.szurubooru.dataDir}/data/";
                 
-                # Everything else serves the static Szurubooru client files
-                locations."/" = {
-                    root = config.services.szurubooru.client.package;
-                    tryFiles = "$uri /index.htm";
+                # Szurubooru client files served under /szurubooru/ subpath
+                locations."/szurubooru/" = {
+                    alias = "${config.services.szurubooru.client.package}/";
+                    tryFiles = "$uri $uri/index.htm";
                 };
+                
+                # Crustacean web app proxied under /crustacean/ subpath
+                locations."/crustacean/".proxyPass = "http://127.0.0.1:3001/";
                 
                 # Security headers
                 extraConfig = ''
@@ -161,7 +154,7 @@
                     add_header X-Content-Type-Options "nosniff" always;
                     add_header X-XSS-Protection "1; mode=block" always;
                     
-                    # Rate limiting for API (optional but recommended for public exposure)
+                    # Rate limiting for APIs (optional but recommended for public exposure)
                     limit_req zone=szuru burst=20 nodelay;
                 '';
             };
@@ -178,7 +171,7 @@
             limit_req_zone $binary_remote_addr zone=szuru:10m rate=10r/s;
         '';
 
-        networking.firewall.allowedTCPPorts = [ 80 3001 8000 ];
+        networking.firewall.allowedTCPPorts = [ 80 8000 ];
 
         environment.systemPackages = [ pkgs.git ];
 
