@@ -118,7 +118,7 @@
                 # all fire on every single query and flood the results with
                 # one-token incidental matches.
                 #
-                # Strategy: keep exactly six high-precision general engines
+                # Strategy: keep exactly five high-precision general engines
                 # and explicitly disable every other engine that is enabled
                 # by default upstream, so a future upstream default change
                 # cannot silently reintroduce noise. If you want a category
@@ -126,6 +126,12 @@
                 # specific engines below -- they only run when that category
                 # is explicitly requested, so they do not pollute plain
                 # general searches.
+                #
+                # On top of engine selection, the "Hostnames plugin" (see the
+                # `hostnames` block below) strips news-portal homepages and
+                # other junk domains from the results before they are merged,
+                # because the general web engines themselves will happily rank
+                # foxnews.com/cnn.com first for any query containing "news".
                 engines = lib.filter (e: !(builtins.elem e.name [ "ahmia" "torch" ]))
                     (lib.mapAttrsToList (name: value: { inherit name; } // value) {
                     # --- Enabled: the only engines that run on plain queries ---
@@ -135,7 +141,10 @@
                     "brave".disabled = false;
                     "brave".weight = 1.2;
                     "bing".disabled = false;
-                    "mojeek".disabled = false;
+                    # mojeek: weak-relevance index that matches single common
+                    # words ("one", "1") and floods results with noise for
+                    # niche queries.
+                    "mojeek".disabled = true;
                     # Wikipedia is the single most useful "general" result
                     # source for an LLM: dense, factual, no ads or news noise.
                     "wikipedia".disabled = false;
@@ -374,13 +383,101 @@
                     enable_http2 = true;
                 };
 
+                # Hostname filtering. The general web engines (DuckDuckGo,
+                # Brave, Bing) happily rank news-portal homepages first for
+                # any query that contains "news" / "latest" / "today" -- this
+                # instance is a search backend, not a news reader, so strip
+                # those domains from the results entirely.
+                #
+                # NOTE: patterns are regexes matched against the result
+                # URL's netloc (host only, no path) via re.search, so they
+                # must not reference URL paths.
+                #
+                # `remove` drops results outright; `low_priority` keeps them
+                # but sinks them below any genuinely relevant results (used
+                # for domains that are occasionally useful, e.g. a specific
+                # outlet's article page, but whose homepages/section pages
+                # are noise).
+                # NOTE: Nix single-quoted strings do not support backslash
+                # escapes, so all patterns below are double-quoted; the
+                # final YAML value contains single backslashes for the regex.
+                hostnames = {
+                    remove = [
+                        # --- News portals: homepages & section pages ---
+                        "(.*\\.)?foxnews\\.com$"
+                        "(.*\\.)?cnn\\.com$"
+                        "(.*\\.)?apnews\\.com$"
+                        "(.*\\.)?abcnews\\.com$"
+                        "(.*\\.)?abcnews\\.go\\.com$"
+                        "(.*\\.)?abc\\.com$"
+                        "news\\.google(\\.com)?$"
+                        "news\\.msn(\\.com)?$"
+                        "(.*\\.)?msn\\.com$"
+                        "(.*\\.)?nbcnews\\.com$"
+                        "(.*\\.)?cbsnews\\.com$"
+                        "(.*\\.)?news\\.yahoo\\.com$"
+                        "(.*\\.)?reuters\\.com$"
+                        "(.*\\.)?bloomberg\\.com$"
+                        "(.*\\.)?businessinsider\\.com$"
+                        "(.*\\.)?nytimes\\.com$"
+                        "(.*\\.)?washingtonpost\\.com$"
+                        "(.*\\.)?wsj\\.com$"
+                        "(.*\\.)?theguardian\\.com$"
+                        "(.*\\.)?usatoday\\.com$"
+                        "(.*\\.)?latimes\\.com$"
+                        "(.*\\.)?chicagotribune\\.com$"
+                        "(.*\\.)?time\\.com$"
+                        "(.*\\.)?newsweek\\.com$"
+                        "(.*\\.)?fortune\\.com$"
+                        "(.*\\.)?forbes\\.com$"
+                        "(.*\\.)?cnbc\\.com$"
+                        "(.*\\.)?dailymail\\.co\\.uk$"
+                        "(.*\\.)?dailymail\\.com$"
+                        "(.*\\.)?mirror\\.co\\.uk$"
+                        "(.*\\.)?telegraph\\.co\\.uk$"
+                        "(.*\\.)?independent\\.co\\.uk$"
+                        "(.*\\.)?thejournal\\.com$"
+                        "(.*\\.)?pinterest\\.com$"
+                        "(.*\\.)?reddit\\.com$"
+                        "(.*\\.)?redd\\.it$"
+                        "(.*\\.)?quora\\.com$"
+                        "(.*\\.)?medium\\.com$"
+                        "(.*\\.)?facebook\\.com$"
+                        "(.*\\.)?twitter\\.com$"
+                        "(.*\\.)?x\\.com$"
+                        "(.*\\.)?instagram\\.com$"
+                        "(.*\\.)?tiktok\\.com$"
+                        "(.*\\.)?youtube\\.com$"
+                        "(.*\\.)?youtu\\.be$"
+                        "(.*\\.)?wikihow\\.com$"
+                        "(.*\\.)?wikihow\\.org$"
+                        # --- SEO/affiliate/shopping junk ---
+                        "(.*\\.)?bestreviews\\.com$"
+                        "(.*\\.)?consumerreports\\.org$"
+                        "(.*\\.)?epicgames\\.com$"
+                        "(.*\\.)?ebay\\.com$"
+                        "(.*\\.)?amazon(\\.com)?"
+                        "(.*\\.)?walmart\\.com$"
+                        "(.*\\.)?target\\.com$"
+                        "(.*\\.)?aliexpress\\.com$"
+                        "(.*\\.)?etsy\\.com$"
+                    ];
+                    low_priority = [
+                        # generic google.com result pages are weakly relevant
+                        "(.*\\.)?google(\\.com|\\.co\\.uk|\\.ca|\\.de)$"
+                        "(.*\\.)?arxiv\\.org$"
+                    ];
+                };
+
                 # Enabled plugins: minimal. "Basic Calculator", "Hash plugin"
                 # and "Tor check plugin" are useless for an LLM search
-                # backend; "Hostnames plugin" does nothing without a
-                # hostnames config block; "Unit converter" is redundant.
+                # backend; "Unit converter" is redundant. The Hostnames
+                # plugin is essential: it enforces the `hostnames` block
+                # above (without it the config is silently ignored).
                 enabled_plugins = [
                     "Tracker URL Remover"
                     "Open Access DOI rewrite"
+                    "Hostnames plugin"
                 ];
             };
         };
