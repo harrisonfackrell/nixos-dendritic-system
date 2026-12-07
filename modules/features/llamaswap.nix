@@ -100,6 +100,7 @@
           };
         in {
           healthCheckTimeout = 60;
+          globalTTL = 1800;
           models = {
             # Roleplaying
             "MeroMero Sparse" = {
