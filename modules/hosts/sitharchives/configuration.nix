@@ -83,15 +83,6 @@
             };
         };
 
-        # Fix for nixpkgs module bug: the szurubooru service references
-        # szurubooru-client.service in wantedBy/before, but that service is
-        # never defined (the client is just static files). This causes a
-        # restart loop. Override to remove the reference.
-        systemd.services.szurubooru = {
-            wantedBy = lib.mkForce [ "multi-user.target" ];
-            before = lib.mkForce [ ];
-        };
-
         # Enable PostgreSQL for Szurubooru.
         # The szurubooru module connects over TCP with password auth
         # (postgresql://szurubooru:...@localhost:5432/szurubooru). NixOS's
@@ -122,53 +113,7 @@
         # wiped on reboot unless persisted via agenix/sops-nix or a systemd
         # LoadCredential= set from an encrypted store.
 
-        # Nginx reverse proxy to serve Szurubooru UI + API under /szurubooru/ subpath
-        # This avoids conflict with Open WebUI which runs on port 8080 at the root path
-        services.nginx = {
-            enable = true;
-            
-            virtualHosts."sith.khetanna.party" = {
-                # Listen on HTTP (will be redirected to HTTPS by your external proxy)
-                listen = [
-                    { addr = "0.0.0.0"; port = 80; }
-                ];
-                
-                # Szurubooru API requests go to the szurubooru server
-                locations."/szurubooru/api/".proxyPass = "http://127.0.0.1:8000/";
-                
-                # Static data files (uploads, thumbnails) served from szurubooru's data directory
-                locations."/szurubooru/data/".alias = "${config.services.szurubooru.dataDir}/data/";
-                
-                # Szurubooru client files served under /szurubooru/ subpath
-                locations."/szurubooru/" = {
-                    alias = "${config.services.szurubooru.client.package}/";
-                    tryFiles = "$uri $uri/index.htm";
-                };
-                
-                # Security headers
-                extraConfig = ''
-                    add_header X-Frame-Options "SAMEORIGIN" always;
-                    add_header X-Content-Type-Options "nosniff" always;
-                    add_header X-XSS-Protection "1; mode=block" always;
-                    
-                    # Rate limiting for API (optional but recommended for public exposure)
-                    limit_req zone=szuru burst=20 nodelay;
-                '';
-            };
-            
-            # Rate limiting zone for szurubooru API
-            recommendedTlsSettings = true;
-            recommendedGzipSettings = true;
-            recommendedOptimisation = true;
-            recommendedProxySettings = true;
-        };
-        
-        # Define rate limit zone (must be in http context)
-        services.nginx.httpConfig = ''
-            limit_req_zone $binary_remote_addr zone=szuru:10m rate=10r/s;
-        '';
-
-        networking.firewall.allowedTCPPorts = [ 80 8000 ];
+        networking.firewall.allowedTCPPorts = [ 8000 ];
 
         environment.systemPackages = [ pkgs.git ];
 
