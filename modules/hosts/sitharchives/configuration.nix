@@ -192,6 +192,9 @@
             # (truncated) descriptions, so it sees what each tag means
             # rather than bare names; tags outside the group are still
             # preserved via {{EXISTING_TAGS}}.
+            # The LLM is fast enough that backfill doesn't need any
+            # politeness delay.
+            backfillDelay = 0;
             vocabGroups = [ "qualia" ];
             vocabDescriptions = true;
             vocabDescriptionLimit = 1000;

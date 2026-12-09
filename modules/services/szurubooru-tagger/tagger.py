@@ -261,8 +261,22 @@ class Szuru:
             return None, None  # videos etc.: not tagged for now
         return _resize(data), mime
 
-    def tag_post(self, post_id, dry_run=False):
-        post = self.get("/post/%s/" % post_id)
+    def tag_post(self, post_id, dry_run=False, wait=False):
+        # szurubooru dispatches the "created" webhook INSIDE the upload
+        # request, before the transaction is committed, so the new post is
+        # not visible via the API for a short moment. In webhook mode,
+        # retry briefly on 404; in backfill mode a 404 means the post was
+        # really deleted, so fail fast.
+        post = None
+        attempts = 10 if wait else 1
+        for attempt in range(attempts):
+            try:
+                post = self.get("/post/%s/" % post_id)
+                break
+            except HttpError as e:
+                if e.status != 404 or attempt + 1 >= attempts:
+                    raise
+                time.sleep(2)
         existing = [
             n for n in (first_tag_name(t) for t in post.get("tags", [])) if n
         ]
@@ -422,7 +436,9 @@ class WebhookHandler(BaseHTTPRequestHandler):
         def work():
             with self.lock:
                 try:
-                    self.szuru.tag_post(post_id)
+                    # wait=True: the post may not be committed yet when the
+                    # snapshot arrives (see tag_post).
+                    self.szuru.tag_post(post_id, wait=True)
                 except Exception as e:
                     log("post %s: %s" % (post_id, e))
 
