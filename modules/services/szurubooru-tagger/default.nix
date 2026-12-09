@@ -49,8 +49,10 @@
     #   tokenFile -- one line: <username>:<user-token>, where user-token is
     #       a token of a dedicated szurubooru account (regular rank is
     #       enough; it only needs posts:edit:tags + tags:create). Create the
-    #       account with szuru-admin and the token via the UI (Account
-    #       settings -> user tokens) or `POST /api/user-token/<name>/`.
+    #       account as an administrator (client user-management screen or
+    #       `POST /api/users/` with name/password/rank) and the token via
+    #       the UI (log in as that account -> account settings -> user
+    #       tokens) or `POST /api/user-token/<name>/` as an admin.
     flake.nixosModules.szurubooru-tagger = { config, lib, pkgs, ... }:
     let
         cfg = config.services.szurubooru-tagger;

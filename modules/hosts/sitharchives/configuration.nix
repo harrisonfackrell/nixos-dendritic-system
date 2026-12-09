@@ -140,10 +140,17 @@
         #   /etc/nixos/szurubooru-tagger-token (root 0600) -- one line
         #       <username>:<user-token> for a dedicated szurubooru account
         #       (regular rank is enough; needs posts:edit:tags + tags:create).
-        #       Create it with:
-        #         szuru-admin user:create tagger <password> --role regular
-        #       then issue a token via the UI (Account settings -> user
-        #       tokens) or POST /api/user-token/tagger/.
+        #       Create the account as an administrator (the szuru-admin CLI
+        #       in this pinned version has no user:create subcommand): via
+        #       the client's user-management screen, or
+        #         curl -X POST "http://127.0.0.1:8000/users/" \
+        #           -H "Authorization: Basic $(echo -n admin:pass | base64)" \
+        #           --data-urlencode name=tagger \
+        #           --data-urlencode password=<password> \
+        #           --data-urlencode rank=regular
+        #       then issue a user token (UI: log in as that account ->
+        #       account settings -> user tokens; or as admin:
+        #       POST /api/user-token/tagger/).
         #
         # Tag the existing library whenever wanted:
         #   systemctl start szurubooru-tagger-backfill
@@ -187,7 +194,7 @@
             # preserved via {{EXISTING_TAGS}}.
             vocabGroups = [ "qualia" ];
             vocabDescriptions = true;
-            vocabDescriptionLimit = 200;
+            vocabDescriptionLimit = 1000;
         };
 
         # Enable PostgreSQL for Szurubooru.
