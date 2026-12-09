@@ -2,10 +2,8 @@
     flake.nixosModules.geonosisfoundryConfiguration = { config, lib, pkgs, modulesPath, ... }: {
         imports = [
             self.nixosModules.geonosisfoundryHardware
-            self.nixosModules.llamaswapVllm
+            self.nixosModules.llamaswap
         ];
-
-        services.llamaswap.enable = true;
 
         nix.settings = {
             experimental-features = [ "nix-command" "flakes" ];
