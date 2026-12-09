@@ -4,6 +4,7 @@
         imports = [
             self.nixosModules.sitharchivesHardware
             self.nixosModules.searx
+            self.nixosModules.szurubooru-tagger
             inputs.crustacean.nixosModules.default
         ];
 
@@ -75,6 +76,12 @@
                     # itself still listens on plain port 80.
                     domain = "https://archive.khetanna.party";
 
+                    # Snapshot webhook for the vision-LLM auto-tagger (see
+                    # services.szurubooru-tagger below). Fired by the server
+                    # on post creation; the listener answers 200 immediately,
+                    # so this never delays upload requests.
+                    webhooks = [ "http://127.0.0.1:8917/webhook" ];
+
                     # Access control: private board.
                     #
                     # The server merges config.yaml recursively over its
@@ -120,6 +127,67 @@
                 # NOTE: Replace with actual password file path in production
                 passwordFile = "/etc/nixos/szurubooru-db-password";
             };
+        };
+
+        # Vision-LLM auto-tagger (modules/services/szurubooru-tagger):
+        # listens for szurubooru's post-create snapshot webhook (configured
+        # in server.settings.webhooks above) and tags each new post with
+        # llama-swap's vision model on geonosisfoundry.
+        #
+        # Secret (kept OUT of this repo, same convention as szurubooru's;
+        # create before the first rebuild, or both tagger units fail to
+        # start — LoadCredential errors on missing files):
+        #   /etc/nixos/szurubooru-tagger-token (root 0600) -- one line
+        #       <username>:<user-token> for a dedicated szurubooru account
+        #       (regular rank is enough; needs posts:edit:tags + tags:create).
+        #       Create it with:
+        #         szuru-admin user:create tagger <password> --role regular
+        #       then issue a token via the UI (Account settings -> user
+        #       tokens) or POST /api/user-token/tagger/.
+        #
+        # Tag the existing library whenever wanted:
+        #   systemctl start szurubooru-tagger-backfill
+        #   journalctl -u szurubooru-tagger-backfill -f
+        services.szurubooru-tagger = {
+            enable = true;
+            base_url = "http://127.0.0.1:8000";
+            llm_url = "http://geonosisfoundry:5001";
+            model = "GlisteningGem Dense";
+            data_dir = config.services.szurubooru.server.settings.data_dir;
+            tokenFile = "/etc/nixos/szurubooru-tagger-token";
+            prompt = ''
+                You are the automatic tagger for a small private image board.
+                Look at the image carefully and suggest tags for it.
+
+                Available tag vocabulary (one per line, most-used first; an
+                entry may be followed by a short description after a colon):
+                {{VOCABULARY}}
+
+                Tags already on this post:
+                {{EXISTING_TAGS}}
+
+                Rules:
+                - You are restricted ONLY to the vocabulary available in this prompt. Do not
+                  invent near-duplicates or variants of tags.
+                - Only add tags that are clearly and verifiably present in the
+                  image. When in doubt, omit the tag.
+                - Do not repeat tags that are already on the post.
+                - Choose the safety rating that best describes the image:
+                  "safe", "sketchy", or "unsafe".
+                - Accurate tagging is essential for accessibility, especially if the content is harmful.
+                  Correctly-tagged images can later be appropriately removed from the dataset, if appropriate.
+
+                Reply with a single JSON object and nothing else, in exactly
+                this format:
+                {"tags": ["tag_one", "tag_two"], "safety": "safe"}
+            '';
+            # Offer the model only the board's qualia group, with
+            # (truncated) descriptions, so it sees what each tag means
+            # rather than bare names; tags outside the group are still
+            # preserved via {{EXISTING_TAGS}}.
+            vocabGroups = [ "qualia" ];
+            vocabDescriptions = true;
+            vocabDescriptionLimit = 200;
         };
 
         # Enable PostgreSQL for Szurubooru.
