@@ -17,7 +17,11 @@ falls back to /etc/nixos paths for manual testing as root):
              one line: <username>:<user-token>
 
 Environment (set by the systemd unit):
-  TAGGER_BASE_URL     szurubooru API base (e.g. http://127.0.0.1:8000)
+  TAGGER_BASE_URL     szurubooru server base (e.g. http://127.0.0.1:8000).
+                      NOTE: the server mounts its routes at the ROOT (the
+                      /api prefix is only added by the client/proxy layer,
+                      which strips it before forwarding), so this must be
+                      the bare server address — no /api suffix.
   TAGGER_LLM_URL      OpenAI-compatible base (e.g. http://host:5001); the
                       client POSTs to <TAGGER_LLM_URL>/v1/chat/completions
   TAGGER_MODEL        model id (e.g. "GlisteningGem Dense")
@@ -162,14 +166,14 @@ class Szuru:
         return self._request("PUT", path, params)
 
     def _collect_tags(self, extra_params):
-        """Page through /api/tags/ with the given query params; return the
+        """Page through /tags/ with the given query params; return the
         list of raw tag objects."""
         tags = []
         offset = 0
         while True:
             params = {"count": 1000, "offset": offset}
             params.update(extra_params)
-            data = self.get("/api/tags/", params)
+            data = self.get("/tags/", params)
             results = data.get("results", [])
             tags.extend(results)
             offset += len(results)
@@ -258,7 +262,7 @@ class Szuru:
         return _resize(data), mime
 
     def tag_post(self, post_id, dry_run=False):
-        post = self.get("/api/post/%s/" % post_id)
+        post = self.get("/post/%s/" % post_id)
         existing = [
             n for n in (first_tag_name(t) for t in post.get("tags", [])) if n
         ]
@@ -294,7 +298,7 @@ class Szuru:
         params = {"tags": ",".join(merged), "version": post["version"]}
         if safety_changed:
             params["safety"] = safety
-        self.put("/api/post/%s/" % post_id, params)
+        self.put("/post/%s/" % post_id, params)
         log(
             "post %s: tagged %s (safety: %s -> %s)"
             % (
@@ -403,7 +407,15 @@ class WebhookHandler(BaseHTTPRequestHandler):
         # handling, so never block or fail it on our side.
         self.send_response(200)
         self.end_headers()
-        if snap.get("type") != "post" or snap.get("operation") != "create":
+        # szurubooru snapshot payload: {"operation": "created"|"modified"|
+        # "deleted"|"merged", "type": "post"|"tag"|..., "id": <pk as str>,
+        # "user": ..., "data": ..., "time": ...}. We only want new posts
+        # (tag-creation snapshots for the same upload are ignored).
+        if snap.get("type") != "post" or snap.get("operation") != "created":
+            log(
+                "ignoring snapshot: type=%r operation=%r"
+                % (snap.get("type"), snap.get("operation"))
+            )
             return
         post_id = snap.get("id")
 
@@ -437,7 +449,7 @@ def backfill(cfg, szuru, args):
     offset = 0
     tagged = 0
     while True:
-        page = szuru.get("/api/posts/", {"count": 100, "offset": offset})
+        page = szuru.get("/posts/", {"count": 100, "offset": offset})
         results = page.get("results", [])
         if not results:
             break
