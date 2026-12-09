@@ -176,8 +176,6 @@
                 Rules:
                 - You are restricted ONLY to the vocabulary available in this prompt. Do not
                   invent near-duplicates or variants of tags.
-                - Only add tags that are clearly and verifiably present in the
-                  image. When in doubt, omit the tag.
                 - Do not repeat tags that are already on the post.
                 - Choose the safety rating that best describes the image:
                   "safe", "sketchy", or "unsafe".
