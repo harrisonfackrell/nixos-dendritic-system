@@ -195,7 +195,7 @@
             # The LLM is fast enough that backfill doesn't need any
             # politeness delay.
             backfillDelay = 0;
-            vocabGroups = [ "qualia" ];
+            vocabGroups = [ "qualia" "meta" ];
             vocabDescriptions = true;
             vocabDescriptionLimit = 1000;
         };

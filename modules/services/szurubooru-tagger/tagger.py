@@ -197,18 +197,18 @@ class Szuru:
         if self.cfg.vocab_groups:
             tags = []
             for group in self.cfg.vocab_groups:
-                tags.extend(self._collect_tags({"group": group}))
+                # szurubooru calls tag groups "categories" in the API; the
+                # search filter is "category" (unknown params are silently
+                # ignored, so a wrong name returns the UNfiltered list).
+                tags.extend(self._collect_tags({"category": group}))
         else:
             tags = self._collect_tags({})
         by_name = {}
         by_desc = {}
         for t in tags:
             usages = t.get("usages", 0)
-            # Most-used description (list is sorted by usage desc).
-            desc = None
-            for d in t.get("descriptions", []):
-                desc = (d.get("description") or "") if isinstance(d, dict) else str(d)
-                break
+            # One description per tag (HTML), if set.
+            desc = t.get("description") or ""
             for n in t.get("names", []):
                 name = (n["name"] if isinstance(n, dict) else n).lower()
                 if not name:
