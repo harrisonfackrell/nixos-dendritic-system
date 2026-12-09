@@ -159,7 +159,7 @@
             enable = true;
             base_url = "http://127.0.0.1:8000";
             llm_url = "http://192.168.0.138:5001";
-            model = "GlisteningGem Dense";
+            model = "MeroMero Sparse (Thinking)";
             data_dir = config.services.szurubooru.server.settings.data_dir;
             tokenFile = "/etc/nixos/szurubooru-tagger-token";
             prompt = ''
