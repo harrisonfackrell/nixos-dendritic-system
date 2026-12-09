@@ -191,6 +191,21 @@
                 # handler's unconditional 200 means a failed LLM call never
                 # wedges the service or the board.
                 restartIfChanged = true;
+                environment = {
+                    TAGGER_BASE_URL = cfg.base_url;
+                    TAGGER_LLM_URL = cfg.llm_url;
+                    TAGGER_MODEL = cfg.model;
+                    TAGGER_DATA_DIR = cfg.data_dir;
+                    TAGGER_HOST = cfg.listenHost;
+                    TAGGER_PORT = "${toString cfg.port}";
+                    TAGGER_DELAY = "0";
+                    TAGGER_LLM_TIMEOUT = "600";
+                    TAGGER_VOCAB_LIMIT = "${toString cfg.vocabLimit}";
+                    TAGGER_VOCAB_TTL = "${toString cfg.vocabTtl}";
+                    TAGGER_VOCAB_GROUPS = lib.strings.concatStringsSep "," cfg.vocabGroups;
+                    TAGGER_VOCAB_DESCRIPTIONS = lib.optionalString cfg.vocabDescriptions "1";
+                    TAGGER_VOCAB_DESCRIPTION_LIMIT = "${toString cfg.vocabDescriptionLimit}";
+                };
                 serviceConfig = {
                     User = cfg.user;
                     # LoadCredential runs as PID 1 before privilege drop, so
@@ -201,21 +216,6 @@
                         "prompt:${promptSource}"
                         "token:${cfg.tokenFile}"
                     ];
-                    Environment = {
-                        TAGGER_BASE_URL = cfg.base_url;
-                        TAGGER_LLM_URL = cfg.llm_url;
-                        TAGGER_MODEL = cfg.model;
-                        TAGGER_DATA_DIR = cfg.data_dir;
-                        TAGGER_HOST = cfg.listenHost;
-                        TAGGER_PORT = "${toString cfg.port}";
-                        TAGGER_DELAY = "0";
-                        TAGGER_LLM_TIMEOUT = "600";
-                        TAGGER_VOCAB_LIMIT = "${toString cfg.vocabLimit}";
-                        TAGGER_VOCAB_TTL = "${toString cfg.vocabTtl}";
-                        TAGGER_VOCAB_GROUPS = lib.strings.concatStringsSep "," cfg.vocabGroups;
-                        TAGGER_VOCAB_DESCRIPTIONS = lib.optionalString cfg.vocabDescriptions "1";
-                        TAGGER_VOCAB_DESCRIPTION_LIMIT = "${toString cfg.vocabDescriptionLimit}";
-                    };
                     StateDirectory = "szurubooru-tagger";
                 };
                 # ./tagger.py resolves relative to THIS module file and is
@@ -230,6 +230,19 @@
             #   journalctl -u szurubooru-tagger-backfill -f
             systemd.services."szurubooru-tagger-backfill" = {
                 description = "Szurubooru vision-LLM auto-tagger (backfill, oneshot)";
+                environment = {
+                    TAGGER_BASE_URL = cfg.base_url;
+                    TAGGER_LLM_URL = cfg.llm_url;
+                    TAGGER_MODEL = cfg.model;
+                    TAGGER_DATA_DIR = cfg.data_dir;
+                    TAGGER_DELAY = "${toString cfg.backfillDelay}";
+                    TAGGER_LLM_TIMEOUT = "600";
+                    TAGGER_VOCAB_LIMIT = "${toString cfg.vocabLimit}";
+                    TAGGER_VOCAB_TTL = "${toString cfg.vocabTtl}";
+                    TAGGER_VOCAB_GROUPS = lib.strings.concatStringsSep "," cfg.vocabGroups;
+                    TAGGER_VOCAB_DESCRIPTIONS = lib.optionalString cfg.vocabDescriptions "1";
+                    TAGGER_VOCAB_DESCRIPTION_LIMIT = "${toString cfg.vocabDescriptionLimit}";
+                };
                 serviceConfig = {
                     Type = "oneshot";
                     User = cfg.user;
@@ -237,19 +250,6 @@
                         "prompt:${promptSource}"
                         "token:${cfg.tokenFile}"
                     ];
-                    Environment = {
-                        TAGGER_BASE_URL = cfg.base_url;
-                        TAGGER_LLM_URL = cfg.llm_url;
-                        TAGGER_MODEL = cfg.model;
-                        TAGGER_DATA_DIR = cfg.data_dir;
-                        TAGGER_DELAY = "${toString cfg.backfillDelay}";
-                        TAGGER_LLM_TIMEOUT = "600";
-                        TAGGER_VOCAB_LIMIT = "${toString cfg.vocabLimit}";
-                        TAGGER_VOCAB_TTL = "${toString cfg.vocabTtl}";
-                        TAGGER_VOCAB_GROUPS = lib.strings.concatStringsSep "," cfg.vocabGroups;
-                        TAGGER_VOCAB_DESCRIPTIONS = lib.optionalString cfg.vocabDescriptions "1";
-                        TAGGER_VOCAB_DESCRIPTION_LIMIT = "${toString cfg.vocabDescriptionLimit}";
-                    };
                     StateDirectory = "szurubooru-tagger";
                 };
                 script = ''
