@@ -137,6 +137,12 @@
                 description = "Seconds to sleep between posts during backfill, to be gentle on the single-slot LLM.";
             };
 
+            maxTokens = lib.mkOption {
+                type = lib.types.int;
+                default = 8192;
+                description = "Maximum completion tokens per LLM call. Keep this generous for reasoning models: their chain-of-thought counts against the same budget, so a small cap cuts them off mid-thought and the actual answer arrives empty.";
+            };
+
             vocabLimit = lib.mkOption {
                 type = lib.types.int;
                 default = 1000;
@@ -200,6 +206,7 @@
                     TAGGER_PORT = "${toString cfg.port}";
                     TAGGER_DELAY = "0";
                     TAGGER_LLM_TIMEOUT = "600";
+                    TAGGER_MAX_TOKENS = "${toString cfg.maxTokens}";
                     TAGGER_VOCAB_LIMIT = "${toString cfg.vocabLimit}";
                     TAGGER_VOCAB_TTL = "${toString cfg.vocabTtl}";
                     TAGGER_VOCAB_GROUPS = lib.strings.concatStringsSep "," cfg.vocabGroups;
@@ -237,6 +244,7 @@
                     TAGGER_DATA_DIR = cfg.data_dir;
                     TAGGER_DELAY = "${toString cfg.backfillDelay}";
                     TAGGER_LLM_TIMEOUT = "600";
+                    TAGGER_MAX_TOKENS = "${toString cfg.maxTokens}";
                     TAGGER_VOCAB_LIMIT = "${toString cfg.vocabLimit}";
                     TAGGER_VOCAB_TTL = "${toString cfg.vocabTtl}";
                     TAGGER_VOCAB_GROUPS = lib.strings.concatStringsSep "," cfg.vocabGroups;

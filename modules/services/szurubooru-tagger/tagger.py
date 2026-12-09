@@ -30,6 +30,11 @@ Environment (set by the systemd unit):
   TAGGER_HOST/PORT    webhook listener bind (serve mode)
   TAGGER_DELAY        seconds to sleep between backfill items
   TAGGER_LLM_TIMEOUT  per-LLM-call timeout in seconds
+  TAGGER_MAX_TOKENS   max completion tokens per LLM call (default 8192).
+                      Keep this generous for reasoning models: their
+                      chain-of-thought counts against the same budget,
+                      and a small cap cuts them off mid-thought so the
+                      actual answer (content) arrives empty.
   TAGGER_VOCAB_LIMIT  max tag names put into {{VOCABULARY}} (default 1000)
   TAGGER_VOCAB_TTL    seconds before the tag vocabulary is refetched from
                       the API (default 3600) — new tags created in the
@@ -69,6 +74,7 @@ class Config:
         self.model = e["TAGGER_MODEL"]
         self.data_dir = e["TAGGER_DATA_DIR"]
         self.llm_timeout = int(e.get("TAGGER_LLM_TIMEOUT", "600"))
+        self.max_tokens = int(e.get("TAGGER_MAX_TOKENS", "8192"))
         self.delay = float(e.get("TAGGER_DELAY", "5"))
         self.host = e.get("TAGGER_HOST", "127.0.0.1")
         self.port = int(e.get("TAGGER_PORT", "8917"))
@@ -364,7 +370,7 @@ def call_llm(cfg, prompt, image, mime):
             }
         ],
         "temperature": 0.2,
-        "max_tokens": 512,
+        "max_tokens": cfg.max_tokens,
     }
     body = http(
         "POST",
@@ -373,7 +379,26 @@ def call_llm(cfg, prompt, image, mime):
         json.dumps(payload).encode(),
         timeout=cfg.llm_timeout,
     )
-    content = json.loads(body)["choices"][0]["message"]["content"]
+    message = json.loads(body)["choices"][0]["message"]
+    content = message.get("content")
+    if not content:
+        # Reasoning models (e.g. Qwen3, DeepSeek-R1) may put everything in
+        # a chain-of-thought field and leave `content` empty, either
+        # because the answer got buried after long reasoning or the cap
+        # cut the call short. Fall back to the reasoning text so the JSON
+        # extractor can still find the object.
+        for key in ("reasoning_content", "reasoning"):
+            alt = message.get(key)
+            if alt:
+                log(
+                    "LLM returned empty content; using %r fallback (%d chars)"
+                    % (key, len(alt))
+                )
+                content = alt
+                break
+    if not content:
+        log("LLM response had no content or reasoning: %r" % message)
+        return [], None
     return parse_llm_json(content)
 
 
