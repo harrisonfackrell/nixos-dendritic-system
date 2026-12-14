@@ -47,6 +47,8 @@
 
         homebrew = {
             enable = true;
+            enableZshIntegration = true;
+            enableBashIntegration = true;
             casks = [
                 "wizcli"
                 "yokomohoyo/tap/insomnium"
