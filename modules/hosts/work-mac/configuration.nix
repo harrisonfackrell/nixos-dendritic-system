@@ -33,7 +33,7 @@
             user = "harrison.fackrell";
             mutableTaps = false;
             taps = {
-                "yokomohoyo/tap" = pkgs.fetchFromGitHub {
+                "yokomohoyo/homebrew-tap" = pkgs.fetchFromGitHub {
                     owner = "yokomohoyo";
                     repo = "homebrew-tap";
                     rev = "fb2bd5e2c16283594f307a566f5ad6c7e16cff63";
@@ -63,7 +63,6 @@
                     coreutils
                     devenv
                     docker
-                    insomnia
                     jellyfin-media-player
                     wget
                     git
