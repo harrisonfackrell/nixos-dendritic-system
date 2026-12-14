@@ -31,13 +31,25 @@
         nix-homebrew = {
             enable = true;
             user = "harrison.fackrell";
+            mutableTaps = false;
+            taps = {
+                "yokomohoyo/tap" = pkgs.fetchFromGitHub {
+                    owner = "yokomohoyo";
+                    repo = "homebrew-tap";
+                    rev = "fb2bd5e2c16283594f307a566f5ad6c7e16cff63";
+                    hash = "sha256-DolGC8VLf/ZUIwBYj8vfqnBdxrJDN6dpqVDei8N/CtE=";
+                };
+            };
+            trust = {
+                casks = [ "yokomohoyo/tap/insomnium" ];
+            };
         };
 
         homebrew = {
             enable = true;
             casks = [
                 "wizcli"
-                "insomnium"
+                "yokomohoyo/tap/insomnium"
             ];
         };
 
