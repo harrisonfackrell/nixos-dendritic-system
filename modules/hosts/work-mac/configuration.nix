@@ -6,8 +6,6 @@
         ];
 
         nixpkgs.hostPlatform = "aarch64-darwin";
-        nixpkgs.config.allowUnfreePredicate = pkg:
-            builtins.elem (pkgs.lib.getName pkg) [ "lmstudio" "postman" ];
 
         nix.settings = {
             experimental-features = [ "nix-command" "flakes" ];
