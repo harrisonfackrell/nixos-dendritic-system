@@ -2,9 +2,12 @@
     flake.darwinModules.workMacConfiguration = { pkgs, ... }: {
         imports = [
             inputs.home-manager.darwinModules.home-manager
+            inputs.nix-homebrew.darwinModules.nix-homebrew
         ];
 
         nixpkgs.hostPlatform = "aarch64-darwin";
+        nixpkgs.config.allowUnfreePredicate = pkg:
+            builtins.elem (pkgs.lib.getName pkg) [ "lmstudio" "postman" ];
 
         nix.settings = {
             experimental-features = [ "nix-command" "flakes" ];
@@ -26,6 +29,19 @@
         users.users."harrison.fackrell".home = "/Users/harrison.fackrell";
         system.primaryUser = "harrison.fackrell";
         system.stateVersion = 6;
+
+        nix-homebrew = {
+            enable = true;
+            user = "harrison.fackrell";
+        };
+
+        homebrew = {
+            enable = true;
+            casks = [
+                "wizcli"
+                "insomnium"
+            ];
+        };
 
         home-manager = {
             useGlobalPkgs = true;

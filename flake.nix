@@ -23,6 +23,9 @@
             url = "github:nix-darwin/nix-darwin";
             inputs.nixpkgs.follows = "nixpkgs";
         };
+        nix-homebrew = {
+            url = "github:zhaofengli/nix-homebrew";
+        };
         noctalia = {
             url = "github:noctalia-dev/noctalia";
             inputs.nixpkgs.follows = "nixpkgs";
