@@ -6,6 +6,19 @@
         ];
 
         nixpkgs.hostPlatform = "aarch64-darwin";
+        environment.systemPath = [
+            "/Users/harrison.fackrell/.nix-profile/bin"
+            "/etc/profiles/per-user/harrison.fackrell/bin"
+            "/run/current-system/sw/bin"
+            "/nix/var/nix/profiles/default/bin"
+            "/opt/homebrew/bin"
+            "/opt/homebrew/sbin"
+            "/usr/local/bin"
+            "/usr/bin"
+            "/bin"
+            "/usr/sbin"
+            "/sbin"
+        ];
 
         nix.settings = {
             experimental-features = [ "nix-command" "flakes" ];
@@ -15,8 +28,8 @@
         };
 
         # Keep the installer's system-wide shell files and existing user config.
-        programs.bash.enable = false;
-        programs.zsh.enable = false;
+        programs.bash.enable = true;
+        programs.zsh.enable = true;
 
         # Leave macOS and work-managed SSH configuration untouched.
         services.openssh.hostKeys = [ ];
@@ -41,7 +54,7 @@
                 };
             };
             trust = {
-                casks = [ "yokomohoyo/tap/insomnium" ];
+                casks = [ "yokomohoyo/homebrew-tap/insomnium" ];
             };
         };
 
@@ -51,7 +64,7 @@
             enableBashIntegration = true;
             casks = [
                 "wizcli"
-                "yokomohoyo/tap/insomnium"
+                "yokomohoyo/homebrew-tap/insomnium"
             ];
         };
 
