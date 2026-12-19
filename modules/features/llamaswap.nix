@@ -98,6 +98,18 @@
             url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-BF16.gguf";
             sha256 = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e";
           };
+          muse-glimmer-dense = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
+            sha256 = "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa";
+          };
+          muse-glimmer-dense-draft = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
+            sha256 = "06617fd223cfaaa9ced6eb06d926a63e28b91f3ddfe9601de39933203f0e4be9";
+          };
+          muse-glimmer-dense-mmproj = pkgs.fetchurl {
+            url = "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/mmproj-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
+            sha256 = "117d56155de6e58119cc05d29ec1a7a9870c27430ec519648c3323bd3179a629";
+          };
         in {
           healthCheckTimeout = 60;
           globalTTL = 900;
@@ -311,6 +323,33 @@
                     min_p = 0.0;
                     presence_penalty = 1.5;
                     repetition_penalty = 1.0;
+                    chat_template_kwargs = {
+                      enable_thinking = false;
+                    };
+                  };
+                };
+              };
+            };
+            # General Productivity
+            "Muse Glimmer Dense" = {
+              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --mmproj ${muse-glimmer-dense-mmproj} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15";
+              filters = {
+                setParams = {
+                  temperature = 1.0;
+                  top_p = 0.95;
+                  top_k = 64;
+                  chat_template_kwargs = {
+                    enable_thinking = true;
+                    reasoning_effort = "xhigh";
+                  };
+                };
+                setParamsByID = {
+                  "$\{MODEL_ID\} (Thinking)" = {
+                    chat_template_kwargs = {
+                      enable_thinking = true;
+                    };
+                  };
+                  "$\{MODEL_ID\} (Instruct)" = {
                     chat_template_kwargs = {
                       enable_thinking = false;
                     };
