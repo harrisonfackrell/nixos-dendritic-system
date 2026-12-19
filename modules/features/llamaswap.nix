@@ -8,33 +8,37 @@
         listenAddress = "0.0.0.0";
         port = 5001;
         settings = let
-          # nixpkgs pins llama-cpp 1.1.0 (b12774, Nov 26), which predates Qwen4
-          # model support (upstream #33626, merged Dec 3). This mirrors the
-          # upstream bump to v1.1.1 (b12977) from NixOS/nixpkgs#597429 (master
-          # only, not yet in nixos-unstable) and can be dropped once the
-          # nixos-unstable pin reaches v1.1.1.
+          # nixpkgs pins llama-cpp 1.1.0 (b12774, Nov 26). Two model families
+          # in this set require newer upstream:
+          #   * Qwen4 support (#33626), merged Dec 3 (b12977 / v1.1.1)
+          #   * Muse Glimmer 1.5: #35153 (1.5 vision + video) and #35154 (SWA
+          #     kv-cache flags) merged Dec 18, plus Dec 19 follow-ups #35170
+          #     (video frame sampling), #35191 (honour disabled thinking), and
+          #     #35195 (BF16 accumulation in the glimmer graph)
+          # This tracks b13525 (1.2.0-dev) and can be dropped once the
+          # nixos-unstable pin includes both.
           llama-cpp = pkgs.llama-cpp-vulkan.overrideAttrs (final: prev: {
-            version = "1.1.1";
+            version = "1.2.0";
             # fetchFromGitHub is unavailable here: the `lib` of a NixOS module
             # set is the non-local-support lib without fetchers. fetchFromGitHub
             # only wraps this exact tarball URL, so builtins.fetchurl is
             # equivalent and the hash is unchanged.
             src = builtins.fetchurl {
-              url = "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.1.1.tar.gz";
-              sha256 = "sha256-/AcLq3RDl9uov/fK8bFDRv9jBUGNpqRWrFt04pPk7Xs=";
+              url = "https://github.com/ggml-org/llama.cpp/archive/refs/tags/b13525.tar.gz";
+              sha256 = "sha256-SNfAFeEUcbJD3wbpvWew1uRviaLUfnjEsdJw9aqGbIg=";
             };
-            npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+            npmDepsHash = "sha256-DTRhawes52okfj8z8F5fhrU7KeAOUoxyAcb1xaaRyiw=";
             # buildNumber/buildCommit are let-bound (not arguments) in the
             # nixpkgs package, so patch them out of the inherited strings.
             # They are purely informational: llama-server --version, /props, UI.
             preConfigure = builtins.replaceStrings
               [ "LLAMA_BUILD_NUMBER=12774" ]
-              [ "LLAMA_BUILD_NUMBER=12977" ]
+              [ "LLAMA_BUILD_NUMBER=13525" ]
               prev.preConfigure;
             cmakeFlags = lib.map (flag:
               builtins.replaceStrings
               [ "-DLLAMA_BUILD_NUMBER=12774" "-DLLAMA_BUILD_COMMIT=1715275" ]
-              [ "-DLLAMA_BUILD_NUMBER=12977" "-DLLAMA_BUILD_COMMIT=1579b02" ]
+              [ "-DLLAMA_BUILD_NUMBER=13525" "-DLLAMA_BUILD_COMMIT=a902b6a" ]
               flag)
               prev.cmakeFlags;
           });
