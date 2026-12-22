@@ -8,7 +8,7 @@
         listenAddress = "0.0.0.0";
         port = 5001;
         settings = let
-          llama-server = lib.getExe' pkgs.llama-cpp-rocm "llama-server";
+          llama-server = lib.getExe' pkgs.llama-cpp-vulkan "llama-server";
           # Roleplaying
           meromero-sparse = pkgs.fetchurl {
             url = "https://huggingface.co/zerofata/G4-MeroMero-26B-A4B-gguf/resolve/main/G4-MeroMero-26B-A4B-Q6_K.gguf";
