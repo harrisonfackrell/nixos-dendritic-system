@@ -302,7 +302,7 @@
             };
             # General Productivity
             "Muse Glimmer Dense" = {
-              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --mmproj ${muse-glimmer-dense-mmproj} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15";
+              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15";
               filters = {
                 setParams = {
                   temperature = 1.0;
