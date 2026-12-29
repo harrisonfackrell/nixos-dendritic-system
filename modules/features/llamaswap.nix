@@ -14,10 +14,6 @@
             url = "https://huggingface.co/zerofata/G4-MeroMero-26B-A4B-gguf/resolve/main/G4-MeroMero-26B-A4B-Q6_K.gguf";
             sha256 = "d507f52a54b21fd3b3a0579a7154be4a9ea77e4ee01b5f6eaaff287e863f48e9";
           };
-          meromero-heretic = pkgs.fetchurl {
-            url = "https://huggingface.co/mradermacher/G4-MeroMero-26B-A4B-it-uncensored-heretic-i1-GGUF/resolve/main/G4-MeroMero-26B-A4B-it-uncensored-heretic.i1-Q6_K.gguf";
-            sha256 = "8bdc9c0168dee138a42f373b341b5527e430635ac32aad91c66c63c620c23694";
-          };
           glistening-gem-dense = pkgs.fetchurl {
             url = "https://huggingface.co/mradermacher/Glistening-Gem-31B-v2.1-i1-GGUF/resolve/main/Glistening-Gem-31B-v2.1.i1-Q6_K.gguf";
             sha256 = "a3b3c66e333021e387d52a62111deec2e617df6f7e9f3384b7ac7057abd83332";
@@ -93,30 +89,6 @@
             # Roleplaying
             "MeroMero Sparse" = {
               cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${meromero-sparse} --mmproj ${gemma4-sparse-mmproj}";
-              filters = {
-                setParams = {
-                  temperature = 0.9;
-                  min_p = 0.05;
-                  chat_template_kwargs = {
-                    enable_thinking = false;
-                  };
-                };
-                setParamsByID = {
-                  "$\{MODEL_ID\} (Thinking)" = {
-                    chat_template_kwargs = {
-                      enable_thinking = true;
-                    };
-                  };
-                  "$\{MODEL_ID\} (Instruct)" = {
-                    chat_template_kwargs = {
-                      enable_thinking = false;
-                    };
-                  };
-                };
-              };
-            };
-            "MeroMero Heretic" = {
-              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${meromero-heretic} --mmproj ${gemma4-sparse-mmproj}";
               filters = {
                 setParams = {
                   temperature = 0.9;
