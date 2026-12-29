@@ -326,11 +326,13 @@
                 setParamsByID = {
                   "$\{MODEL_ID\} (Thinking)" = {
                     chat_template_kwargs = {
+                      reasoning_effort = "xhigh";
                       enable_thinking = true;
                     };
                   };
                   "$\{MODEL_ID\} (Instruct)" = {
                     chat_template_kwargs = {
+                      reasoning_effort = "low";
                       enable_thinking = false;
                     };
                   };
@@ -350,20 +352,7 @@
                   top_p = 0.95;
                   top_k = 64;
                   chat_template_kwargs = {
-                    enable_thinking = false;
-                  };
-                };
-                setParamsByID = {
-                  "$\{MODEL_ID\} (Thinking)" = {
-                    chat_template_kwargs = {
-                      enable_thinking = true;
-                      reasoning_effort = "medium";
-                    };
-                  };
-                  "$\{MODEL_ID\} (Instruct)" = {
-                    chat_template_kwargs = {
-                      enable_thinking = false;
-                    };
+                    reasoning_effort = "low";
                   };
                 };
               };
