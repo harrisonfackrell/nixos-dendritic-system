@@ -80,6 +80,12 @@
             url = "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/mmproj-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
             sha256 = "117d56155de6e58119cc05d29ec1a7a9870c27430ec519648c3323bd3179a629";
           };
+          # LoRA (rank 64, alpha 64 -> scale 1.0) on Muse-Glimmer-1.5-30B;
+          # load with --lora on the base GGUF above, no merge needed
+          amuse-glummer-lora = pkgs.fetchurl {
+            url = "https://huggingface.co/fosslora/Amuse-Glummer-30B-v1-LoRA/resolve/main/Amuse-Glummer-30B-v1-LoRA-F16.gguf";
+            sha256 = "73b5c0e6e867b7d3d55530f84260b829d03518d2ab876dba0199cf3682286d46";
+          };
         in {
           healthCheckTimeout = 60;
           globalTTL = 900;
@@ -301,8 +307,12 @@
               };
             };
             # General Productivity
-            "Muse Glimmer Dense" = {
-              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15";
+            "MuseGlimmer1.5 Dense" = {
+              # dFlash draft: block_size 16, so n_max 15 is the trained ceiling.
+              # p_min truncates the block at the first low-confidence draft token, so
+              # high-entropy prose (and LoRA-shifted text) doesn't waste a full block
+              # of guesses; n_min stays 0 so short drafts are still kept.
+              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15 --spec-draft-p-min 0.1";
               filters = {
                 setParams = {
                   temperature = 1.0;
@@ -317,6 +327,37 @@
                   "$\{MODEL_ID\} (Thinking)" = {
                     chat_template_kwargs = {
                       enable_thinking = true;
+                    };
+                  };
+                  "$\{MODEL_ID\} (Instruct)" = {
+                    chat_template_kwargs = {
+                      enable_thinking = false;
+                    };
+                  };
+                };
+              };
+            };
+            # Roleplaying / prose: Muse Glimmer base with the Amuse Glummer LoRA
+            # applied at load time (--lora, scale 1.0 = alpha/rank). The dFlash draft
+            # is trained on the base model only, so it runs unadapted; p_min keeps
+            # the LoRA-induced distribution shift from producing long bad drafts.
+            # No mmproj: the adapter was only tested text-only.
+            "AmuseGlummer Dense" = {
+              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --lora ${amuse-glummer-lora} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15 --spec-draft-p-min 0.1";
+              filters = {
+                setParams = {
+                  temperature = 1.0;
+                  top_p = 0.95;
+                  top_k = 64;
+                  chat_template_kwargs = {
+                    enable_thinking = false;
+                  };
+                };
+                setParamsByID = {
+                  "$\{MODEL_ID\} (Thinking)" = {
+                    chat_template_kwargs = {
+                      enable_thinking = true;
+                      reasoning_effort = "medium";
                     };
                   };
                   "$\{MODEL_ID\} (Instruct)" = {
