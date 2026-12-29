@@ -15,8 +15,8 @@
             sha256 = "d507f52a54b21fd3b3a0579a7154be4a9ea77e4ee01b5f6eaaff287e863f48e9";
           };
           glistening-gem-dense = pkgs.fetchurl {
-            url = "https://huggingface.co/mradermacher/Glistening-Gem-31B-v2.1-i1-GGUF/resolve/main/Glistening-Gem-31B-v2.1.i1-Q6_K.gguf";
-            sha256 = "a3b3c66e333021e387d52a62111deec2e617df6f7e9f3384b7ac7057abd83332";
+            url = "https://huggingface.co/mradermacher/Glistening-Gem-31B-v2.2-i1-GGUF/resolve/main/Glistening-Gem-31B-v2.2.i1-Q6_K.gguf";
+            sha256 = "87e1cfc55d468d785eb77e2cfefcb03c6ab1e8013f06e3b5dd61eda87527da3d";
           };
           amuse-glummer-lora = pkgs.fetchurl {
             url = "https://huggingface.co/fosslora/Amuse-Glummer-30B-v1-LoRA/resolve/main/Amuse-Glummer-30B-v1-LoRA-F16.gguf";
