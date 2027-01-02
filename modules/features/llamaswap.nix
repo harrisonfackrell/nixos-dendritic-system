@@ -15,21 +15,24 @@
           # than through pkgs.
           radiance = self.packages.${pkgs.system}.radiance;
           radianceExe = lib.getExe radiance;
-          # Muse Glimmer 1.5 30B, IQ5R QAD, pre-built Radiance
-          # container (maternion/Muse-Glimmer-1.5-30B-IQ4R-QAD-
-          # Radiance, revision pinned). The IQ5R tier (21.97 GiB,
-          # U5 layers 0-26 / U6 layers 27-51, mean KLD 0.003413
-          # vs the IQ8R reference) is used deliberately: the
-          # model's KV footprint is small enough that even at
-          # this weight tier there is headroom for vision and
-          # full-precision KV. No conversion is done here: the
-          # container already carries the tokenizer, patched
-          # chat template, vision tower (int8) and the DFlash2
-          # drafter. Pinned by LFS oid (sha256 0d1204ad...), not
-          # by branch.
+          # Muse Glimmer 1.5 30B, IQ4R-V4 + DFlash2, pre-built
+          # Radiance container (polecat19/Muse-Glimmer-1.5-30B-
+          # IQ4R-V4-DFlash2-Radiance, revision pinned). Built
+          # with rad-convert from Radiance 2.14.0, i.e. the
+          # current engine in modules/features/radiance.nix:
+          # the 2.13.0-format containers (the IQ5R QAD above it
+          # in this file's history) are not readable by 2.14.0,
+          # whose .rad format changed. Attention q/k/v/gate at
+          # 4-bit trellis, attention output at 5-bit, FFN at
+          # 4-bit with calibrated GPTQ; the model, DFlash2
+          # drafter, tokenizer, chat template and vision tower
+          # are all packed in. 23.5 GB on disk, 21.89 GiB of
+          # weights, and the model's KV footprint is small
+          # enough for full-precision KV at this tier. Pinned
+          # by LFS oid (sha256 a811aa4a...), not by branch.
           muse-glimmer-radiance = pkgs.fetchurl {
-            url = "https://huggingface.co/maternion/Muse-Glimmer-1.5-30B-IQ4R-QAD-Radiance/resolve/f94cb1f104e5cf98b3042648f56d8693ad030509/Muse-Glimmer-1.5-30B-IQ5R-Conversion.rad";
-            sha256 = "sha256-DRIErapJu3vjayJatn7DrFEl/LxmzTMwhm2jG6Pftr8=";
+            url = "https://huggingface.co/polecat19/Muse-Glimmer-1.5-30B-IQ4R-V4-DFlash2-Radiance/resolve/8f69c70eb475d7631da31dd900726d85eae85613/Muse-Glimmer-1.5-30B-IQ4R-V4-DFlash2.rad";
+            sha256 = "sha256-qBGqSpVgJSCNPLK8Q+QqRukExelZXlzgw0VdtZ3ujm8=";
           };
           # Radiance takes a single YAML file with no ${PORT} of its
           # own: the port is baked into the file, so a wrapper
@@ -39,7 +42,7 @@
           # @PORT@ is a plain placeholder here: the Nix string is
           # indented, so ${...} inside it would be interpolated at
           # evaluation time, before llama-swap ever sees it.
-          # Vision on demand (the int8 tower is read from the
+          # Vision on demand (the vision tower is read from the
           # container into host RAM on first picture, not kept in
           # VRAM), full-precision bf16 KV, 4 slots and the full
           # 262144 context -- the measured vision profile, with
@@ -305,9 +308,10 @@
                 };
               };
             };
-            # Radiance backend for Muse Glimmer 1.5, IQ5R QAD
-            # (the U5/U6 conversion container from
-            # maternion/Muse-Glimmer-1.5-30B-IQ4R-QAD-Radiance).
+            # Radiance backend for Muse Glimmer 1.5, IQ4R-V4 +
+            # DFlash2 (the 2.14.0-format container from
+            # polecat19/Muse-Glimmer-1.5-30B-IQ4R-V4-DFlash2-
+            # Radiance).
             # Radiance takes a single YAML file, so a wrapper
             # materialises it from the ${PORT} llama-swap
             # assigned this model, then execs the engine. The
