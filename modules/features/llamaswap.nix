@@ -110,7 +110,7 @@
               };
             };
             "GlisteningGem Dense" = {
-              cmd = "${llama-server} --no-ui -ub 4096 -np 1 -ctxcp 4 -cram 8192 -ctv q8_0 -ctk q8_0 --fit-target 0 --port $\{PORT\} --jinja -m ${glistening-gem-dense} --mmproj ${gemma4-dense-mmproj}";
+              cmd = "${llama-server} -lm none --no-ui -ub 4096 -np 1 -ctxcp 4 -cram 8192 -ctv q8_0 -ctk q8_0 --fit-target 0 --port $\{PORT\} --jinja -m ${glistening-gem-dense} --mmproj ${gemma4-dense-mmproj}";
               filters = {
                 setParams = {
                   temperature = 0.8;
@@ -141,7 +141,7 @@
               };
             };
             "AmuseGlummer Dense" = {
-              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --lora ${amuse-glummer-lora} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15 --spec-draft-p-min 0.1";
+              cmd = "${llama-server} -lm none --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --lora ${amuse-glummer-lora} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15 --spec-draft-p-min 0.1";
               filters = {
                 setParams = {
                   temperature = 1.0;
@@ -180,7 +180,7 @@
               };
             };
             "Gemma4 Dense" = {
-              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${gemma4-dense} --mmproj ${gemma4-dense-mmproj} --spec-type draft-mtp -md ${gemma4-dense-mtp}";
+              cmd = "${llama-server} -lm none --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${gemma4-dense} --mmproj ${gemma4-dense-mmproj} --spec-type draft-mtp -md ${gemma4-dense-mtp}";
               filters = {
                 setParams = {
                   temperature = 1.0;
@@ -206,7 +206,7 @@
             };
             # Programming
             "Qwen3.8 Dense" = {
-              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 -ctv q8_0 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen38-dense} --mmproj ${qwen38-dense-mmproj} --spec-type draft-mtp --spec-draft-n-max 4 --spec-draft-p-min 0.8 --reasoning-preserve";
+              cmd = "${llama-server} -lm none --no-ui -np 1 -ctxcp 16 -cram 4096 -ctv q8_0 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen38-dense} --mmproj ${qwen38-dense-mmproj} --spec-type draft-mtp --spec-draft-n-max 4 --spec-draft-p-min 0.8 --reasoning-preserve";
               filters = {
                 setParams = {
                   temperature = 1.0;
@@ -290,7 +290,7 @@
               };
             };
             "MuseGlimmer1.5 Dense" = {
-              cmd = "${llama-server} --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15 --spec-draft-p-min 0.1";
+              cmd = "${llama-server} -lm none --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15 --spec-draft-p-min 0.1";
               filters = {
                 setParams = {
                   temperature = 1.0;
