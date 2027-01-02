@@ -15,6 +15,12 @@
           # than through pkgs.
           radiance = self.packages.${pkgs.system}.radiance;
           radianceExe = lib.getExe radiance;
+          # The one name Radiance knows this model by: the key under
+          # `models:` in the YAML below. It is the single source of
+          # truth for both that key and the llama-swap `useModelName`
+          # on the entry that serves it, so the two can never drift
+          # apart (see the "MuseGlimmer1.5 Radiance" entry below).
+          radianceMuseModelId = "muse-glimmer-1.5";
           # Muse Glimmer 1.5 30B, IQ4R-V4 + DFlash2, pre-built
           # Radiance container (polecat19/Muse-Glimmer-1.5-30B-
           # IQ4R-V4-DFlash2-Radiance, revision pinned). Built
@@ -92,7 +98,11 @@
             scheduler:
               load-timeout: 600s
             models:
-              muse-glimmer-1.5:
+              # Keyed by radianceMuseModelId, the name llama-swap
+              # rewrites every request to (useModelName); Radiance
+              # refuses any other model name, so this key is the
+              # upstream identity, not a display name.
+              ${radianceMuseModelId}:
                 model: ${muse-glimmer-radiance}
                 tp: 1
                 max-num-seqs: 1
@@ -169,18 +179,6 @@
           qwen4-sparse-mmproj = pkgs.fetchurl {
             url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-BF16.gguf";
             sha256 = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e";
-          };
-          muse-glimmer-dense = pkgs.fetchurl {
-            url = "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
-            sha256 = "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa";
-          };
-          muse-glimmer-dense-draft = pkgs.fetchurl {
-            url = "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
-            sha256 = "06617fd223cfaaa9ced6eb06d926a63e28b91f3ddfe9601de39933203f0e4be9";
-          };
-          muse-glimmer-dense-mmproj = pkgs.fetchurl {
-            url = "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/mmproj-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
-            sha256 = "117d56155de6e58119cc05d29ec1a7a9870c27430ec519648c3323bd3179a629";
           };
         in {
           healthCheckTimeout = 60;
@@ -359,13 +357,39 @@
             # materialises it from the ${PORT} llama-swap
             # assigned this model, then execs the engine. The
             # filters mirror the llama.cpp
-            # "MuseGlimmer1.5 Dense" profile verbatim: the
-            # container carries the same chat template and the
-            # same sampler fields, so the two profiles are
+            # "MuseGlimmer1.5 Dense" profile: the container
+            # carries the same chat template and the same
+            # sampler fields, so the two profiles are
             # interchangeable from the client's point of view.
             # Health checks go through the proxy to the fixed
             # port.
-            "muse-glimmer-1.5" = {
+            #
+            # Aliases: Radiance only ever knows this model by
+            # the `models:` key in its YAML (radianceMuseModelId)
+            # and refuses any other `model` value, while
+            # llama-swap's setParamsByID variants are distinct
+            # public IDs ("${MODEL_ID} (Thinking)", ...). The
+            # two namespaces are decoupled with useModelName:
+            # llama-swap resolves every variant (and the alias
+            # below) to this one entry, then rewrites the
+            # request's `model` to radianceMuseModelId before
+            # proxying, so Radiance always sees the name it
+            # loaded, while setParamsByID still applies the
+            # variant's parameters on the same loaded process --
+            # no swap, no reload. The public ID itself is free
+            # to be human-readable like the sibling llama.cpp
+            # entries; "muse-glimmer-1.5" stays on as an alias
+            # for existing clients (e.g. the szurubooru
+            # tagger). Adding a variant is a new setParamsByID
+            # key only; it needs no YAML change and no second
+            # process.
+            "MuseGlimmer1.5 Radiance" = {
+              # Every request to this entry, whatever public ID
+              # the client used, reaches Radiance under the name
+              # in its YAML. This is the only name Radiance
+              # accepts; setParamsByID still distinguishes the
+              # variants, on the same loaded weights.
+              useModelName = radianceMuseModelId;
               cmd = ''
                 ${pkgs.bash}/bin/bash -c '
                   tmp=$(mktemp -d)
@@ -382,6 +406,10 @@
               proxy = "http://127.0.0.1:\${PORT}";
               checkEndpoint = "/health";
               filters = {
+                # Baseline for the bare ID and every variant that
+                # does not override a key: Radiance's template
+                # cannot turn thinking off, so "low" only picks
+                # its lowest level (see the (Instruct) variant).
                 setParams = {
                   temperature = 1.0;
                   top_p = 0.95;
@@ -391,15 +419,42 @@
                     reasoning_effort = "xhigh";
                   };
                 };
+                # One entry per public variant; all reach the
+                # same loaded process via useModelName, so a
+                # variant only ever changes request parameters.
+                # setParamsByID runs after setParams, so these
+                # override the baseline key by key; a variant
+                # that only names chat_template_kwargs still
+                # inherits the baseline samplers.
                 setParamsByID = {
                   "$\{MODEL_ID\} (Thinking)" = {
+                    temperature = 1.0;
+                    top_p = 0.95;
+                    top_k = 64;
                     chat_template_kwargs = {
                       reasoning_effort = "xhigh";
                       enable_thinking = true;
                     };
                   };
-                  "$\{MODEL_ID\} (Instruct)" = {
+                  "$\{MODEL_ID\} (Balanced)" = {
+                    temperature = 0.9;
+                    top_p = 0.9;
+                    top_k = 40;
                     chat_template_kwargs = {
+                      reasoning_effort = "medium";
+                      enable_thinking = true;
+                    };
+                  };
+                  "$\{MODEL_ID\} (Instruct)" = {
+                    temperature = 0.7;
+                    top_p = 0.8;
+                    top_k = 20;
+                    chat_template_kwargs = {
+                      # Radiance maps enable_thinking=false on
+                      # this template to its lowest
+                      # reasoning_effort level, so this is the
+                      # non-thinking profile, not a sampler
+                      # change alone.
                       reasoning_effort = "low";
                       enable_thinking = false;
                     };
