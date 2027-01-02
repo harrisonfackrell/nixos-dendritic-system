@@ -59,7 +59,7 @@
             scheduler:
               load-timeout: 600s
             models:
-              muse-glimmer-1.5:
+              "MuseGlimmer1.5 Radiance":
                 model: ${muse-glimmer-radiance}
                 tp: 1
                 max-num-seqs: 4
