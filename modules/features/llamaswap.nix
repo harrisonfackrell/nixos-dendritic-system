@@ -15,14 +15,19 @@
           # than through pkgs.
           radiance = self.packages.${pkgs.system}.radiance;
           radianceExe = lib.getExe radiance;
-          # Qwen3.8-27B IQ8R + DFlash2, pre-built Radiance container
-          # (StillDeadcode/qwen3.8-27b-iq8r-dflash, revision pinned).
-          # No conversion is done here: the container already carries
-          # the vision tower and the DFlash2 drafter. Pinned by LFS
-          # oid (sha256 9388f4c0...), not by branch.
-          qwen38-radiance = pkgs.fetchurl {
-            url = "https://huggingface.co/StillDeadcode/qwen3.8-27b-iq8r-dflash/resolve/c127a34140e4cbc5c7c1a1925810f323b3f10920/qwen3.8-27b-iq8r-dflash.rad";
-            sha256 = "sha256-k4j0wNGgULElT1qcDke3+/dTJIeSoptQcvlpiVe638w=";
+          # Muse Glimmer 1.5 30B, INT4 QAD IQR-V4, pre-built
+          # Radiance container
+          # (magiccodingman/Muse-Glimmer-1.5-30B-INT4-QAD-IQR-V4,
+          # revision pinned). The IQ4R tier is used deliberately:
+          # only the 4-bit quant gives the INT4 compute path, and
+          # at 14.37 GiB of GPU weights there is headroom for
+          # vision and full-precision KV. No conversion is done
+          # here: the container already carries the vision tower
+          # and the DFlash2 drafter. Pinned by LFS oid (sha256
+          # 0a5bdb87...), not by branch.
+          muse-glimmer-radiance = pkgs.fetchurl {
+            url = "https://huggingface.co/magiccodingman/Muse-Glimmer-1.5-30B-INT4-QAD-IQR-V4/resolve/c35045ed934d625d2cd12712ba92fff1dea16952/Muse-Glimmer-1.5-30B-INT4-QAD-IQ4R-V4-DFlash2-Vision.rad";
+            sha256 = "sha256-Clvbh7b5SpIBYBdxlEiBeElEofNOsfvsdj62b606TkU=";
           };
           # Radiance takes a single YAML file with no ${PORT} of its
           # own: the port is baked into the file, so a wrapper
@@ -32,7 +37,12 @@
           # @PORT@ is a plain placeholder here: the Nix string is
           # indented, so ${...} inside it would be interpolated at
           # evaluation time, before llama-swap ever sees it.
-          radianceQwen38Config = pkgs.writeText "qwen38-radiance.yaml" ''
+          # Vision on demand (the 3.58 GiB tower is read from the
+          # container into host RAM on first picture, not kept in
+          # VRAM), full-precision bf16 KV, 4 slots and the full
+          # 262144 context -- the measured vision profile, with
+          # the KV width the INT4 headroom buys.
+          radianceMuseConfig = pkgs.writeText "muse-glimmer-radiance.yaml" ''
             server:
               host: "127.0.0.1"
               port: @PORT@
@@ -41,12 +51,14 @@
             scheduler:
               load-timeout: 600s
             models:
-              qwen3.8-27b:
-                model: ${qwen38-radiance}
+              muse-glimmer-1.5:
+                model: ${muse-glimmer-radiance}
                 tp: 1
-                max-num-seqs: 8
-                max-model-len: 200000
-                kv-cache-dtype: i8
+                max-num-seqs: 4
+                max-model-len: 262144
+                max-num-batched-tokens: 4096
+                kv-cache-dtype: bf16
+                vision-tower-placement: disk
           '';
           # Roleplaying
           meromero-sparse = pkgs.fetchurl {
@@ -288,24 +300,40 @@
                 };
               };
             };
-            # Radiance backend for the same Qwen3.8-27B weights.
-            # Radiance takes a single YAML file, so a wrapper
-            # materialises it from the ${PORT} llama-swap assigned
-            # this model, then execs the engine. The filters mirror
-            # the llama.cpp "Qwen3.8 Dense" profile verbatim: the
-            # container carries the same chat template and the same
-            # sampler fields, so the two profiles are interchangeable
-            # from the client's point of view. Health checks go
-            # through the proxy to the fixed port.
-            "Qwen3.8 Radiance" = {
+            # Radiance backend for Muse Glimmer 1.5, INT4 QAD
+            # IQR-V4 (IQ4R tier). Radiance takes a single YAML
+            # file, so a wrapper materialises it from the ${PORT}
+            # llama-swap assigned this model, then execs the
+            # engine. The filters mirror the llama.cpp
+            # "MuseGlimmer1.5 Dense" profile verbatim: the
+            # container carries the same chat template and the
+            # same sampler fields, so the two profiles are
+            # interchangeable from the client's point of view.
+            # Health checks go through the proxy to the fixed
+            # port.
+            # Radiance backend for Muse Glimmer 1.5, INT4 QAD
+            # IQR-V4 (IQ4R tier). Radiance takes a single YAML
+            # file, so a wrapper materialises it from the ${PORT}
+            # llama-swap assigned this model, then execs the
+            # engine. The filters mirror the llama.cpp
+            # "MuseGlimmer1.5 Dense" profile verbatim: the
+            # container carries the same chat template and the
+            # same sampler fields, so the two profiles are
+            # interchangeable from the client's point of view.
+            # Health checks go through the proxy to the fixed
+            # port.
+            "MuseGlimmer1.5 Radiance" = {
               cmd = ''
                 ${pkgs.bash}/bin/bash -c '
                   tmp=$(mktemp -d)
                   # llama-swap expands ${"\${PORT}"} in cmd before
                   # exec, so this is the model's assigned port,
                   # not a shell var.
-                  sed "s/@PORT@/${"\${PORT}"}/" ${radianceQwen38Config} > "$tmp/radiance.yaml"
-                  exec ${radianceExe} --config "$tmp/radiance.yaml"
+                  sed "s/@PORT@/${"\${PORT}"}/" ${radianceMuseConfig} > "$tmp/radiance.yaml"
+                  # Keep the vision tower in host RAM for five
+                  # minutes after the last picture, as in the
+                  # measured profile; the default is 30 s.
+                  RADIANCE_TOWER_DISK_HOLD_MS=300000 exec ${radianceExe} --config "$tmp/radiance.yaml"
                 '
               '';
               proxy = "http://127.0.0.1:\${PORT}";
@@ -314,38 +342,22 @@
                 setParams = {
                   temperature = 1.0;
                   top_p = 0.95;
-                  top_k = 20;
-                  min_p = 0.0;
-                  presence_penalty = 0.0;
-                  repetition_penalty = 1.0;
+                  top_k = 64;
                   chat_template_kwargs = {
                     enable_thinking = true;
-                    preserve_thinking = true;
-                    reasoning_effort = "medium";
+                    reasoning_effort = "xhigh";
                   };
                 };
                 setParamsByID = {
                   "$\{MODEL_ID\} (Thinking)" = {
-                    temperature = 1.0;
-                    top_p = 0.95;
-                    top_k = 20;
-                    min_p = 0.0;
-                    presence_penalty = 0.0;
-                    repetition_penalty = 1.0;
                     chat_template_kwargs = {
+                      reasoning_effort = "xhigh";
                       enable_thinking = true;
-                      preserve_thinking = true;
-                      reasoning_effort = "medium";
                     };
                   };
                   "$\{MODEL_ID\} (Instruct)" = {
-                    temperature = 0.7;
-                    top_p = 0.80;
-                    top_k = 20;
-                    min_p = 0.0;
-                    presence_penalty = 1.5;
-                    repetition_penalty = 1.0;
                     chat_template_kwargs = {
+                      reasoning_effort = "low";
                       enable_thinking = false;
                     };
                   };
