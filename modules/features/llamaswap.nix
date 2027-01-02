@@ -9,6 +9,45 @@
         port = 5001;
         settings = let
           llama-server = lib.getExe' pkgs.llama-cpp-rocm "llama-server";
+          # Radiance (radiance-ro 2.14.0, HIP/gfx1201 build; see
+          # modules/features/radiance.nix). The package is built by the
+          # flake's perSystem output, so it is looked up by name rather
+          # than through pkgs.
+          radiance = self.packages.${pkgs.system}.radiance;
+          radianceExe = lib.getExe radiance;
+          # Qwen3.8-27B IQ8R + DFlash2, pre-built Radiance container
+          # (StillDeadcode/qwen3.8-27b-iq8r-dflash, revision pinned).
+          # No conversion is done here: the container already carries
+          # the vision tower and the DFlash2 drafter. Pinned by LFS
+          # oid (sha256 9388f4c0...), not by branch.
+          qwen38-radiance = pkgs.fetchurl {
+            url = "https://huggingface.co/StillDeadcode/qwen3.8-27b-iq8r-dflash/resolve/c127a34140e4cbc5c7c1a1925810f323b3f10920/qwen3.8-27b-iq8r-dflash.rad";
+            sha256 = "sha256-k4j0wNGgULElT1qcDke3+/dTJIeSoptQcvlpiVe638w=";
+          };
+          # Radiance takes a single YAML file with no ${PORT} of its
+          # own: the port is baked into the file, so a wrapper
+          # materialises it from the port llama-swap assigns this
+          # model, then execs the engine. llama-swap substitutes
+          # ${PORT} in cmd, proxy and checkEndpoint before exec.
+          # @PORT@ is a plain placeholder here: the Nix string is
+          # indented, so ${...} inside it would be interpolated at
+          # evaluation time, before llama-swap ever sees it.
+          radianceQwen38Config = pkgs.writeText "qwen38-radiance.yaml" ''
+            server:
+              host: "127.0.0.1"
+              port: @PORT@
+            memory:
+              gpu-headroom-mib: 160
+            scheduler:
+              load-timeout: 600s
+            models:
+              qwen3.8-27b:
+                model: ${qwen38-radiance}
+                tp: 1
+                max-num-seqs: 8
+                max-model-len: 200000
+                kv-cache-dtype: i8
+          '';
           # Roleplaying
           meromero-sparse = pkgs.fetchurl {
             url = "https://huggingface.co/zerofata/G4-MeroMero-26B-A4B-gguf/resolve/main/G4-MeroMero-26B-A4B-Q6_K.gguf";
@@ -207,6 +246,70 @@
             # Programming
             "Qwen3.8 Dense" = {
               cmd = "${llama-server} -lm none --no-ui -np 1 -ctxcp 16 -cram 4096 -ctv q8_0 --fit-target 0 --port $\{PORT\} --jinja -m ${qwen38-dense} --mmproj ${qwen38-dense-mmproj} --spec-type draft-mtp --spec-draft-n-max 4 --spec-draft-p-min 0.8 --reasoning-preserve";
+              filters = {
+                setParams = {
+                  temperature = 1.0;
+                  top_p = 0.95;
+                  top_k = 20;
+                  min_p = 0.0;
+                  presence_penalty = 0.0;
+                  repetition_penalty = 1.0;
+                  chat_template_kwargs = {
+                    enable_thinking = true;
+                    preserve_thinking = true;
+                    reasoning_effort = "medium";
+                  };
+                };
+                setParamsByID = {
+                  "$\{MODEL_ID\} (Thinking)" = {
+                    temperature = 1.0;
+                    top_p = 0.95;
+                    top_k = 20;
+                    min_p = 0.0;
+                    presence_penalty = 0.0;
+                    repetition_penalty = 1.0;
+                    chat_template_kwargs = {
+                      enable_thinking = true;
+                      preserve_thinking = true;
+                      reasoning_effort = "medium";
+                    };
+                  };
+                  "$\{MODEL_ID\} (Instruct)" = {
+                    temperature = 0.7;
+                    top_p = 0.80;
+                    top_k = 20;
+                    min_p = 0.0;
+                    presence_penalty = 1.5;
+                    repetition_penalty = 1.0;
+                    chat_template_kwargs = {
+                      enable_thinking = false;
+                    };
+                  };
+                };
+              };
+            };
+            # Radiance backend for the same Qwen3.8-27B weights.
+            # Radiance takes a single YAML file, so a wrapper
+            # materialises it from the ${PORT} llama-swap assigned
+            # this model, then execs the engine. The filters mirror
+            # the llama.cpp "Qwen3.8 Dense" profile verbatim: the
+            # container carries the same chat template and the same
+            # sampler fields, so the two profiles are interchangeable
+            # from the client's point of view. Health checks go
+            # through the proxy to the fixed port.
+            "Qwen3.8 Radiance" = {
+              cmd = ''
+                ${pkgs.bash}/bin/bash -c '
+                  tmp=$(mktemp -d)
+                  # llama-swap expands ${"\${PORT}"} in cmd before
+                  # exec, so this is the model's assigned port,
+                  # not a shell var.
+                  sed "s/@PORT@/${"\${PORT}"}/" ${radianceQwen38Config} > "$tmp/radiance.yaml"
+                  exec ${radianceExe} --config "$tmp/radiance.yaml"
+                '
+              '';
+              proxy = "http://127.0.0.1:\${PORT}";
+              checkEndpoint = "/health";
               filters = {
                 setParams = {
                   temperature = 1.0;
