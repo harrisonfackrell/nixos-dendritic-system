@@ -101,7 +101,7 @@
                 checkpoint-interval: 8192
                 kv-cache-dtype: i8
                 embedding-placement: ram
-                vision-tower-placement: ram
+                vision-tower-placement: vram
                 checkpoint-slots: 64
                 prefix-cache-mib: 1024
                 draft-coupling: on
