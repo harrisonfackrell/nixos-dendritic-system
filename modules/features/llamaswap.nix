@@ -96,7 +96,7 @@
                 model: ${muse-glimmer-radiance}
                 tp: 1
                 max-num-seqs: 1
-                max-model-len: 1048576
+                max-model-len: 1048640
                 max-num-batched-tokens: 8192
                 checkpoint-interval: 8192
                 kv-cache-dtype: i8
