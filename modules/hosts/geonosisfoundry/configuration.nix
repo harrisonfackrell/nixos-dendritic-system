@@ -5,6 +5,10 @@
             self.nixosModules.llamaswap
         ];
 
+        environment.variables = {
+            ROCR_VISIBLE_DEVICES = "GPU-3ed350fda515baee";
+        };
+
         nix.settings = {
             experimental-features = [ "nix-command" "flakes" ];
         };
