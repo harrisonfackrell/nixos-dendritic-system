@@ -10,10 +10,10 @@
         settings = let
           llama-server = lib.getExe' pkgs.llama-cpp-rocm "llama-server";
           # Radiance (radiance-ro 2.14.0, HIP/gfx1201 build; see
-          # modules/features/radiance.nix). The package is built by the
-          # flake's perSystem output, so it is looked up by name rather
-          # than through pkgs.
-          radiance = self.packages.${pkgs.system}.radiance;
+          # obiwanshinobi-nixpkgs/pkgs/by-name/ra/radiance-ro). The
+          # overlay is applied by flake.nixosModules.obiwanshinobi-nixpkgs,
+          # so it resolves through pkgs.
+          radiance = pkgs.radiance;
           radianceExe = lib.getExe radiance;
           # The one name Radiance knows this model by: the key under
           # `models:` in the YAML below. It is the single source of
@@ -25,7 +25,7 @@
           # Radiance container (polecat19/Muse-Glimmer-1.5-30B-
           # IQ4R-V4-DFlash2-Radiance, revision pinned). Built
           # with rad-convert from Radiance 2.14.0, i.e. the
-          # current engine in modules/features/radiance.nix:
+          # current engine in obiwanshinobi-nixpkgs:
           # the 2.13.0-format containers (the IQ5R QAD above it
           # in this file's history) are not readable by 2.14.0,
           # whose .rad format changed. Attention q/k/v/gate at

@@ -2,6 +2,7 @@
     flake.nixosModules.stormwindConfiguration = { config, lib, pkgs, modulesPath, ... }: {
         imports = [
             self.nixosModules.stormwindHardware
+            self.nixosModules.obiwanshinobi-nixpkgs
             self.nixosModules.azerothcore
         ];
 
@@ -64,7 +65,10 @@
                     # conf/playerbots.conf.dist), holding the connection
                     # string for the database above.
                     configFiles = {
-                        playerbots.conf = {
+                        # Quoted: an unquoted `playerbots.conf` would
+                        # nest as playerbots = { conf = ... }, not a
+                        # single file name.
+                        "playerbots.conf" = {
                             PlayerbotsDatabaseInfo = config.services.azerothcore.dbInfo "acore_playerbots";
                         };
                     };

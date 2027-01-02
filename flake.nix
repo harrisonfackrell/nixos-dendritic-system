@@ -38,8 +38,11 @@
             url = "github:harrisonfackrell/crustacean";
             inputs.nixpkgs.follows = "nixpkgs";
         };
-        isowind = {
-            url = "path:./modules/services/isowind/_flake";
+        # Local development: point at the sibling checkout. Once the
+        # repository is published, switch this to
+        # "github:harrisonfackrell/obiwanshinobi-nixpkgs".
+        obiwanshinobi-nixpkgs = {
+            url = "path:/home/obiwanshinobi/Documents/obiwanshinobi-nixpkgs";
             inputs.nixpkgs.follows = "nixpkgs";
         };
         nix-minecraft = {
@@ -54,6 +57,11 @@
             imports = [
                 (inputs.import-tree ./modules)
                 inputs.home-manager.flakeModules.home-manager
+                # Apply the obiwanshinobi-nixpkgs overlay to every host
+                # and re-export its modules as self.nixosModules.*.
+                # Kept outside ./modules so import-tree does not pick
+                # it up a second time.
+                ./flake/obiwanshinobi-nixpkgs.nix
             ];
         };
 }

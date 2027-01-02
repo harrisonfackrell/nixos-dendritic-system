@@ -2,6 +2,7 @@
     flake.nixosModules.holoprojectorConfiguration = { config, lib, pkgs, ... }: {
         imports = [
             self.nixosModules.holoprojectorHardware
+            self.nixosModules.obiwanshinobi-nixpkgs
             self.nixosModules.mangowc
             self.nixosModules.firefox
             self.nixosModules.plymouth

@@ -9,7 +9,8 @@ fork (`Playerbot` branch) with
 
 | Piece | Where |
 |---|---|
-| Package definition (nixpkgs-style) | `modules/services/azerothcore/_lib/package.nix` |
+| Package definition (nixpkgs-style) | `obiwanshinobi-nixpkgs/pkgs/by-name/ai/azerothcore-wotlk/package.nix` |
+| Module | `obiwanshinobi-nixpkgs/modules/services/azerothcore` (`services.azerothcore`) |
 | Servers (authserver, worldserver, dbimport) + modules | built from GitHub via `pkgs.fetchFromGitHub` (pinned rev + hash), in the Nix store; exposed as `pkgs.azerothcoreWotlk` |
 | Server configs (generated) | `/etc/azerothcore/` via `environment.etc`; the package carries symlinks to them |
 | MySQL 8.4 with `acore_auth`, `acore_world`, `acore_characters`, `acore_playerbots` | `services.mysql` (localhost only) |
@@ -140,7 +141,7 @@ Firewall ports when `services.azerothcore.openFirewall = true` (set in
   `pkgs.fetchFromGitHub` derivations in `configuration.nix` (the core
   fork in `source.src`, the module in `modules.mod-playerbots.src`), then
   rebuild. (The module's upstream default in
-  `modules/services/azerothcore/default.nix` only applies if you remove
+  `obiwanshinobi-nixpkgs/modules/services/azerothcore` only applies if you remove
   the `source` override.) To grab the latest commit, get the head of the
   branch with `git ls-remote`, download the matching
   `https://github.com/<owner>/<repo>/archive/<rev>.tar.gz` and use its

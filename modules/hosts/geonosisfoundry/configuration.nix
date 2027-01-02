@@ -2,6 +2,7 @@
     flake.nixosModules.geonosisfoundryConfiguration = { config, lib, pkgs, modulesPath, ... }: {
         imports = [
             self.nixosModules.geonosisfoundryHardware
+            self.nixosModules.obiwanshinobi-nixpkgs
             self.nixosModules.llamaswap
         ];
 

@@ -3,6 +3,7 @@
     flake.nixosModules.sitharchivesConfiguration = { config, lib, pkgs, modulesPath, ... }: {
         imports = [
             self.nixosModules.sitharchivesHardware
+            self.nixosModules.obiwanshinobi-nixpkgs
             self.nixosModules.searx
             self.nixosModules.szurubooru-tagger
             inputs.crustacean.nixosModules.default

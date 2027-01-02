@@ -286,22 +286,6 @@
         "type": "github"
       }
     },
-    "isowind": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "path": "./modules/services/isowind/_flake",
-        "type": "path"
-      },
-      "original": {
-        "path": "./modules/services/isowind/_flake",
-        "type": "path"
-      },
-      "parent": []
-    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -438,6 +422,23 @@
         "type": "github"
       }
     },
+    "obiwanshinobi-nixpkgs": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798891248,
+        "narHash": "sha256-NkUQczKO1HdeFDlyUb/ckelPnHhV2HN2qb+xBcXYmzY=",
+        "path": "/home/obiwanshinobi/Documents/obiwanshinobi-nixpkgs",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/obiwanshinobi/Documents/obiwanshinobi-nixpkgs",
+        "type": "path"
+      }
+    },
     "root": {
       "inputs": {
         "apple-silicon": "apple-silicon",
@@ -445,12 +446,12 @@
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
         "import-tree": "import-tree",
-        "isowind": "isowind",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nix-minecraft": "nix-minecraft",
         "nixpkgs": "nixpkgs",
         "noctalia": "noctalia",
+        "obiwanshinobi-nixpkgs": "obiwanshinobi-nixpkgs",
         "stylix": "stylix",
         "wrapper-modules": "wrapper-modules"
       }
