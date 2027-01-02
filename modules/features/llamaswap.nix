@@ -366,7 +366,7 @@
             # tagger). Adding a variant is a new setParamsByID
             # key only; it needs no YAML change and no second
             # process.
-            "MuseGlimmer1.5 Radiance" = {
+            "MuseGlimmer1.5" = {
               # Every request to this entry, whatever public ID
               # the client used, reaches Radiance under the name
               # in its YAML. This is the only name Radiance
