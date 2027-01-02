@@ -429,14 +429,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1798891248,
-        "narHash": "sha256-NkUQczKO1HdeFDlyUb/ckelPnHhV2HN2qb+xBcXYmzY=",
-        "path": "/home/obiwanshinobi/Documents/obiwanshinobi-nixpkgs",
-        "type": "path"
+        "lastModified": 1798892536,
+        "narHash": "sha256-i0VZ6mM9OepixTDlFxRMuW/fLRLHs+4zqiRWDW6tBeI=",
+        "owner": "harrisonfackrell",
+        "repo": "obiwanshinobi-nixpkgs",
+        "rev": "8140f867e95adf4d7af21936bd01db7fdecce223",
+        "type": "github"
       },
       "original": {
-        "path": "/home/obiwanshinobi/Documents/obiwanshinobi-nixpkgs",
-        "type": "path"
+        "owner": "harrisonfackrell",
+        "repo": "obiwanshinobi-nixpkgs",
+        "type": "github"
       }
     },
     "root": {

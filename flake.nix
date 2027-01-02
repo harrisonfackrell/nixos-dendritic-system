@@ -38,11 +38,8 @@
             url = "github:harrisonfackrell/crustacean";
             inputs.nixpkgs.follows = "nixpkgs";
         };
-        # Local development: point at the sibling checkout. Once the
-        # repository is published, switch this to
-        # "github:harrisonfackrell/obiwanshinobi-nixpkgs".
         obiwanshinobi-nixpkgs = {
-            url = "path:/home/obiwanshinobi/Documents/obiwanshinobi-nixpkgs";
+            url = "github:harrisonfackrell/obiwanshinobi-nixpkgs";
             inputs.nixpkgs.follows = "nixpkgs";
         };
         nix-minecraft = {
