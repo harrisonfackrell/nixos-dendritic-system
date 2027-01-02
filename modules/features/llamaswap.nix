@@ -485,34 +485,6 @@
                 };
               };
             };
-            "MuseGlimmer1.5 Dense" = {
-              cmd = "${llama-server} -lm none --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15 --spec-draft-p-min 0.1";
-              filters = {
-                setParams = {
-                  temperature = 1.0;
-                  top_p = 0.95;
-                  top_k = 64;
-                  chat_template_kwargs = {
-                    enable_thinking = true;
-                    reasoning_effort = "xhigh";
-                  };
-                };
-                setParamsByID = {
-                  "$\{MODEL_ID\} (Thinking)" = {
-                    chat_template_kwargs = {
-                      reasoning_effort = "xhigh";
-                      enable_thinking = true;
-                    };
-                  };
-                  "$\{MODEL_ID\} (Instruct)" = {
-                    chat_template_kwargs = {
-                      reasoning_effort = "low";
-                      enable_thinking = false;
-                    };
-                  };
-                };
-              };
-            };
           };
           hooks.on_startup.preload = [ "" ];
         };
