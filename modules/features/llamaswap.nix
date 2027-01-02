@@ -322,7 +322,7 @@
             # interchangeable from the client's point of view.
             # Health checks go through the proxy to the fixed
             # port.
-            "MuseGlimmer1.5 Radiance" = {
+            "muse-glimmer-1.5" = {
               cmd = ''
                 ${pkgs.bash}/bin/bash -c '
                   tmp=$(mktemp -d)
