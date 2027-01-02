@@ -27,9 +27,8 @@
           # 4-bit with calibrated GPTQ; the model, DFlash2
           # drafter, tokenizer, chat template and vision tower
           # are all packed in. 23.5 GB on disk, 21.89 GiB of
-          # weights, and the model's KV footprint is small
-          # enough for full-precision KV at this tier. Pinned
-          # by LFS oid (sha256 a811aa4a...), not by branch.
+          # weights. Pinned by LFS oid (sha256 a811aa4a...),
+          # not by branch.
           muse-glimmer-radiance = pkgs.fetchurl {
             url = "https://huggingface.co/polecat19/Muse-Glimmer-1.5-30B-IQ4R-V4-DFlash2-Radiance/resolve/8f69c70eb475d7631da31dd900726d85eae85613/Muse-Glimmer-1.5-30B-IQ4R-V4-DFlash2.rad";
             sha256 = "sha256-qBGqSpVgJSCNPLK8Q+QqRukExelZXlzgw0VdtZ3ujm8=";
@@ -42,31 +41,75 @@
           # @PORT@ is a plain placeholder here: the Nix string is
           # indented, so ${...} inside it would be interpolated at
           # evaluation time, before llama-swap ever sees it.
-          # Vision on demand (the vision tower is read from the
-          # container into host RAM on first picture, not kept in
-          # VRAM), full-precision bf16 KV, 4 slots and the full
-          # 262144 context -- the measured vision profile, with
-          # the KV width the model's small KV footprint buys:
-          # the same weights fit the full one-million-token
-          # context under llama.cpp, and the Radiance profile
-          # keeps bf16 KV for the same reason.
+          # Single-user profile for the 10 GiB LXC on the R9700
+          # (gfx1201, 32 GiB). Host RAM is the cheap VRAM here:
+          # the embedding (2.50 GiB) and the vision tower (1.82
+          # GiB) are pinned in host RAM and read over the link
+          # in place, which buys ~4.3 GiB of VRAM for KV instead
+          # of holding either on the card. Pinned host memory
+          # totals ~7.8 GiB of the amdgpu cap of ~8.34 GiB
+          # (RAM - RAM/64 - 1.5 GiB); host-headroom-mib 1024
+          # keeps ~1 GiB unpinned for the OS and the .rad page
+          # cache during load. gpu-headroom-mib is left at its
+          # Radiance default (96 MiB).
+          #
+          # KV at i8 (6.60 GiB for one 1M-token sequence, vs
+          # 13.00 GiB at bf16) is what makes one full 1M-token
+          # sequence fit beside the 21.89 GiB of weights; a
+          # second sequence would need 13.20 GiB of KV alone.
+          # max-num-batched-tokens 8192 with
+          # checkpoint-interval 8192: the chunk budget alone
+          # would not lengthen a lone prefill (chunks split
+          # at every interval boundary under periodic window
+          # snapshots), so the interval is raised with it.
+          # The arena is declared at max-num-batched-tokens
+          # rows (~199 KiB/row before liveness packing), so
+          # 8192 costs ~+0.5-0.8 GiB over 4096; the top of
+          # the arena is lent back during decode, so the
+          # cost is paid only during prefill. Prefix hits
+          # resume every 8192 tokens instead of every 2048.
+          # checkpoint-slots 64 (0.039 GiB each at i8) buys
+          # prefix resume at 2048-token granularity; at this
+          # slot size the pin-stall risk the GUIDE warns about
+          # on linear-state models does not apply. The
+          # prefix-cache host tier keeps evicted full-attention
+          # blocks in host RAM for follow-up turns.
+          #
+          # Draft adaptation: the container's DFlash2 is a block
+          # drafter, so draft-depth adaptive truncates the
+          # verified draft count per row after the query pass
+          # instead of shortening the block. draft-window stays
+          # fixed (adaptive window + adaptive depth is refused);
+          # draft-depth-load decides rounds per row under load
+          # (>= 4 sequences; inert at max-num-seqs 1, kept for
+          # if concurrency is raised).
           radianceMuseConfig = pkgs.writeText "muse-glimmer-radiance.yaml" ''
             server:
               host: "127.0.0.1"
               port: @PORT@
             memory:
-              gpu-headroom-mib: 160
+              host-headroom-mib: 1024
             scheduler:
               load-timeout: 600s
             models:
               muse-glimmer-1.5:
                 model: ${muse-glimmer-radiance}
                 tp: 1
-                max-num-seqs: 4
+                max-num-seqs: 1
                 max-model-len: 1048576
-                max-num-batched-tokens: 4096
-                kv-cache-dtype: bf16
-                vision-tower-placement: disk
+                max-num-batched-tokens: 8192
+                checkpoint-interval: 8192
+                kv-cache-dtype: i8
+                embedding-placement: ram
+                vision-tower-placement: ram
+                checkpoint-slots: 64
+                prefix-cache-mib: 1024
+                draft-coupling: on
+                draft-verify: traversal
+                draft-window: fixed
+                draft-depth: adaptive
+                draft-depth-load: on
+                draft-depth-load-from: 4
           '';
           # Roleplaying
           meromero-sparse = pkgs.fetchurl {
@@ -330,10 +373,10 @@
                   # exec, so this is the model's assigned port,
                   # not a shell var.
                   sed "s/@PORT@/${"\${PORT}"}/" ${radianceMuseConfig} > "$tmp/radiance.yaml"
-                  # Keep the vision tower in host RAM for five
-                  # minutes after the last picture, as in the
-                  # measured profile; the default is 30 s.
-                  RADIANCE_TOWER_DISK_HOLD_MS=300000 exec ${radianceExe} --config "$tmp/radiance.yaml"
+                  # The vision tower is pinned in host RAM
+                  # (vision-tower-placement: ram), so there is
+                  # no disk hold to tune here.
+                  exec ${radianceExe} --config "$tmp/radiance.yaml"
                 '
               '';
               proxy = "http://127.0.0.1:\${PORT}";
