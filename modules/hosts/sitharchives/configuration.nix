@@ -159,7 +159,7 @@
             enable = true;
             base_url = "http://127.0.0.1:8000";
             llm_url = "http://192.168.0.138:5001";
-            model = "MeroMero Sparse (Thinking)";
+            model = "muse-glimmer-1.5";
             data_dir = config.services.szurubooru.server.settings.data_dir;
             tokenFile = "/etc/nixos/szurubooru-tagger-token";
             prompt = ''
@@ -180,7 +180,7 @@
                 - Choose the safety rating that best describes the image:
                   "safe", "sketchy", or "unsafe".
                 - Accurate tagging is essential for accessibility, especially if the content is harmful.
-                  Correctly-tagged images can later be appropriately removed from the dataset, if appropriate.
+                  Correctly-tagged images can later be removed from the dataset, if appropriate.
 
                 Reply with a single JSON object and nothing else, in exactly
                 this format:
