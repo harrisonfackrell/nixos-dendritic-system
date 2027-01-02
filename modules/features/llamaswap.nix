@@ -15,19 +15,21 @@
           # than through pkgs.
           radiance = self.packages.${pkgs.system}.radiance;
           radianceExe = lib.getExe radiance;
-          # Muse Glimmer 1.5 30B, INT4 QAD IQR-V4, pre-built
-          # Radiance container
-          # (magiccodingman/Muse-Glimmer-1.5-30B-INT4-QAD-IQR-V4,
-          # revision pinned). The IQ4R tier is used deliberately:
-          # only the 4-bit quant gives the INT4 compute path, and
-          # at 14.37 GiB of GPU weights there is headroom for
-          # vision and full-precision KV. No conversion is done
-          # here: the container already carries the vision tower
-          # and the DFlash2 drafter. Pinned by LFS oid (sha256
-          # 0a5bdb87...), not by branch.
+          # Muse Glimmer 1.5 30B, IQ5R QAD, pre-built Radiance
+          # container (maternion/Muse-Glimmer-1.5-30B-IQ4R-QAD-
+          # Radiance, revision pinned). The IQ5R tier (21.97 GiB,
+          # U5 layers 0-26 / U6 layers 27-51, mean KLD 0.003413
+          # vs the IQ8R reference) is used deliberately: the
+          # model's KV footprint is small enough that even at
+          # this weight tier there is headroom for vision and
+          # full-precision KV. No conversion is done here: the
+          # container already carries the tokenizer, patched
+          # chat template, vision tower (int8) and the DFlash2
+          # drafter. Pinned by LFS oid (sha256 0d1204ad...), not
+          # by branch.
           muse-glimmer-radiance = pkgs.fetchurl {
-            url = "https://huggingface.co/magiccodingman/Muse-Glimmer-1.5-30B-INT4-QAD-IQR-V4/resolve/c35045ed934d625d2cd12712ba92fff1dea16952/Muse-Glimmer-1.5-30B-INT4-QAD-IQ4R-V4-DFlash2-Vision.rad";
-            sha256 = "sha256-Clvbh7b5SpIBYBdxlEiBeElEofNOsfvsdj62b606TkU=";
+            url = "https://huggingface.co/maternion/Muse-Glimmer-1.5-30B-IQ4R-QAD-Radiance/resolve/f94cb1f104e5cf98b3042648f56d8693ad030509/Muse-Glimmer-1.5-30B-IQ5R-Conversion.rad";
+            sha256 = "sha256-DRIErapJu3vjayJatn7DrFEl/LxmzTMwhm2jG6Pftr8=";
           };
           # Radiance takes a single YAML file with no ${PORT} of its
           # own: the port is baked into the file, so a wrapper
@@ -37,11 +39,14 @@
           # @PORT@ is a plain placeholder here: the Nix string is
           # indented, so ${...} inside it would be interpolated at
           # evaluation time, before llama-swap ever sees it.
-          # Vision on demand (the 3.58 GiB tower is read from the
+          # Vision on demand (the int8 tower is read from the
           # container into host RAM on first picture, not kept in
           # VRAM), full-precision bf16 KV, 4 slots and the full
           # 262144 context -- the measured vision profile, with
-          # the KV width the INT4 headroom buys.
+          # the KV width the model's small KV footprint buys:
+          # the same weights fit the full one-million-token
+          # context under llama.cpp, and the Radiance profile
+          # keeps bf16 KV for the same reason.
           radianceMuseConfig = pkgs.writeText "muse-glimmer-radiance.yaml" ''
             server:
               host: "127.0.0.1"
@@ -300,22 +305,13 @@
                 };
               };
             };
-            # Radiance backend for Muse Glimmer 1.5, INT4 QAD
-            # IQR-V4 (IQ4R tier). Radiance takes a single YAML
-            # file, so a wrapper materialises it from the ${PORT}
-            # llama-swap assigned this model, then execs the
-            # engine. The filters mirror the llama.cpp
-            # "MuseGlimmer1.5 Dense" profile verbatim: the
-            # container carries the same chat template and the
-            # same sampler fields, so the two profiles are
-            # interchangeable from the client's point of view.
-            # Health checks go through the proxy to the fixed
-            # port.
-            # Radiance backend for Muse Glimmer 1.5, INT4 QAD
-            # IQR-V4 (IQ4R tier). Radiance takes a single YAML
-            # file, so a wrapper materialises it from the ${PORT}
-            # llama-swap assigned this model, then execs the
-            # engine. The filters mirror the llama.cpp
+            # Radiance backend for Muse Glimmer 1.5, IQ5R QAD
+            # (the U5/U6 conversion container from
+            # maternion/Muse-Glimmer-1.5-30B-IQ4R-QAD-Radiance).
+            # Radiance takes a single YAML file, so a wrapper
+            # materialises it from the ${PORT} llama-swap
+            # assigned this model, then execs the engine. The
+            # filters mirror the llama.cpp
             # "MuseGlimmer1.5 Dense" profile verbatim: the
             # container carries the same chat template and the
             # same sampler fields, so the two profiles are
