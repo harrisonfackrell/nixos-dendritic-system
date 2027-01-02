@@ -130,10 +130,6 @@
             url = "https://huggingface.co/mradermacher/Glistening-Gem-31B-v2.2-i1-GGUF/resolve/main/Glistening-Gem-31B-v2.2.i1-Q6_K.gguf";
             sha256 = "87e1cfc55d468d785eb77e2cfefcb03c6ab1e8013f06e3b5dd61eda87527da3d";
           };
-          amuse-glummer-lora = pkgs.fetchurl {
-            url = "https://huggingface.co/fosslora/Amuse-Glummer-30B-v1-LoRA/resolve/main/Amuse-Glummer-30B-v1-LoRA-F16.gguf";
-            sha256 = "73b5c0e6e867b7d3d55530f84260b829d03518d2ab876dba0199cf3682286d46";
-          };
           # General Productivity
           gemma4-sparse = pkgs.fetchurl {
             url = "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-qat-GGUF/resolve/main/gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf";
@@ -236,19 +232,6 @@
                     chat_template_kwargs = {
                       enable_thinking = false;
                     };
-                  };
-                };
-              };
-            };
-            "AmuseGlummer Dense" = {
-              cmd = "${llama-server} -lm none --no-ui -np 1 -ctxcp 16 -cram 4096 --fit-target 0 --port $\{PORT\} --jinja -m ${muse-glimmer-dense} --lora ${amuse-glummer-lora} --spec-type draft-dflash -md ${muse-glimmer-dense-draft} --spec-draft-n-max 15 --spec-draft-p-min 0.1";
-              filters = {
-                setParams = {
-                  temperature = 1.0;
-                  top_p = 0.95;
-                  top_k = 64;
-                  chat_template_kwargs = {
-                    reasoning_effort = "low";
                   };
                 };
               };
