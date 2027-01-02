@@ -63,7 +63,7 @@
                 model: ${muse-glimmer-radiance}
                 tp: 1
                 max-num-seqs: 4
-                max-model-len: 262144
+                max-model-len: 1048576
                 max-num-batched-tokens: 4096
                 kv-cache-dtype: bf16
                 vision-tower-placement: disk
